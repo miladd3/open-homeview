@@ -53,3 +53,10 @@ __screenshots__/
 
 # Project site and live demo (npm run build:site)
 /_site/
+
+# Local AI agent skills and their output (not part of the app)
+/.agents/
+/.claude/skills/
+/.vibe/
+/skills-lock.json
+/out/
