@@ -8,7 +8,7 @@
       name="description"
       content="An open source wall dashboard for Home Assistant, built for a 7-inch touch screen. One container, one YAML file, and your token never reaches the browser. Try the live demo."
     />
-    <meta name="theme-color" content="#101114" />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Open HomeView: a wall dashboard for Home Assistant" />
     <meta
@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..600&family=JetBrains+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -61,14 +61,14 @@
 
     <main>
       <section class="hero">
-        <h1>Your smart home, <span class="accent">on the wall.</span></h1>
+        <h1>Your smart home, on the wall.</h1>
         <p class="lede">
           Open HomeView turns a 7-inch touch screen by the door into a dashboard for Home Assistant.
           One Docker container, one YAML file, and your token never reaches the browser.
         </p>
         <div class="actions">
           <a class="button" href="#demo">Try the live demo</a>
-          <a class="button -quiet" href="https://github.com/miladd3/open-homeview"
+          <a class="more -chevron" href="https://github.com/miladd3/open-homeview"
             >View on GitHub</a
           >
         </div>
@@ -129,7 +129,7 @@
         <ul class="hints">
           <li><b>Tap</b> a room's icon to switch it, or the card to open it</li>
           <li><b>Long-press</b> a light for brightness</li>
-          <li><b>Swipe</b> or drag sideways for page two</li>
+          <li><b>Swipe</b> or drag sideways for page 2</li>
           <li><b>Long-press</b> the background to edit the layout</li>
         </ul>
         <p class="note">
@@ -216,14 +216,14 @@
               Yours to change
             </dt>
             <dd>
-              Three themes, drag-and-drop editing on the screen, and runtime packs for your own
-              widgets, faces and themes. No rebuild needed.
+              3 themes, drag-and-drop editing on the screen, and runtime packs for your own widgets,
+              faces and themes. No rebuild needed.
             </dd>
           </div>
         </dl>
       </section>
 
-      <section class="section">
+      <section class="section -alt">
         <div class="intro">
           <h2>How it works</h2>
           <p>The screen only ever talks to the container. The container talks to Home Assistant.</p>
@@ -256,7 +256,7 @@
 
       <section class="section">
         <div class="intro">
-          <h2>Three themes, four standby faces</h2>
+          <h2>3 themes, 4 standby faces</h2>
           <p>Switch with one line in <code>kiosk.yaml</code>, or add your own as a pack.</p>
         </div>
         <div class="gallery">
@@ -323,7 +323,7 @@
         </div>
       </section>
 
-      <section class="section split">
+      <section class="section -alt split">
         <div class="intro -left">
           <h2>Your whole wall in one file</h2>
           <p>
@@ -332,7 +332,7 @@
           </p>
           <p>
             <a
-              class="more"
+              class="more -chevron"
               href="https://github.com/miladd3/open-homeview/blob/main/docs/configuration.md"
               >Read the configuration reference</a
             >
@@ -366,8 +366,8 @@
         <div class="intro">
           <h2>The hardware</h2>
           <p>
-            The project was built on this exact screen: the official 7-inch display in a white case,
-            on a hallway wall.
+            4 parts, all sold by most Raspberry Pi shops. The project was built on this exact
+            screen, on a hallway wall.
           </p>
         </div>
         <ul class="parts">
@@ -377,26 +377,67 @@
               >2 GB is plenty for one browser. A Pi 4 works too, with
               <code>graphics: lite</code>.</span
             >
-            <a class="part-link" href="https://www.raspberrypi.com/products/raspberry-pi-5/"
-              >raspberrypi.com</a
-            >
+            <span class="part-links">
+              <a class="part-link" href="https://www.raspberrypi.com/products/raspberry-pi-5/"
+                >raspberrypi.com</a
+              >
+            </span>
           </li>
           <li>
-            <span class="part-name">Touch Display 2 (7") with white case</span>
+            <span class="part-name">Touch Display 2, 7-inch</span>
             <span class="part-text"
-              >Waveshare's case around the official 720×1280 DSI touch screen. About €124.</span
+              >The official 720×1280 DSI touch screen. It's powered by the Pi, so it needs no
+              charger of its own.</span
             >
-            <a class="part-link" href="https://www.amazon.nl/dp/B0FPG34LNV">Amazon.nl</a>
+            <span class="part-links">
+              <a
+                class="part-link"
+                href="https://www.raspberrypi.com/documentation/accessories/touch-display-2.html"
+                >raspberrypi.com</a
+              >
+            </span>
           </li>
           <li>
-            <span class="part-name">Belkin 30 W USB-C charger</span>
+            <span class="part-name">A case</span>
             <span class="part-text"
-              >Enough for a screen and a browser. The Pi only wants 5 A for power-hungry USB
-              devices. About €15.</span
+              >Any case made for the 7-inch Touch Display 2 will do. Pick one with mounting holes if
+              it goes on a wall.</span
             >
-            <a class="part-link" href="https://www.amazon.nl/dp/B0B3NDR9PK">Amazon.nl</a>
+            <span class="part-links">
+              <a class="part-link" href="https://www.waveshare.com/pi5-case-td2.htm"
+                >Waveshare, black or white (Pi 5 only)</a
+              >
+              <a
+                class="part-link"
+                href="https://thepihut.com/products/enclosure-for-raspberry-pi-touch-display-2-7"
+                >The Pi Hut (Pi 4 or 5)</a
+              >
+              <a
+                class="part-link"
+                href="https://www.printables.com/model/1202915-raspberry-pi-touch-display-2-wall-mount-case"
+                >3D-printable wall mount</a
+              >
+            </span>
+          </li>
+          <li>
+            <span class="part-name">USB-C power supply</span>
+            <span class="part-text"
+              >27 W or more with USB Power Delivery. Any good one runs a screen and a browser; the
+              Pi only asks for 5 A when you plug in power-hungry USB devices.</span
+            >
+            <span class="part-links">
+              <a class="part-link" href="https://www.raspberrypi.com/products/27w-power-supply/"
+                >Official 27 W supply</a
+              >
+            </span>
           </li>
         </ul>
+        <p class="used">
+          The demo screen is a white Waveshare case and a Belkin 30 W charger, both bought from
+          Amazon.nl:
+          <a href="https://www.amazon.nl/dp/B0FPG34LNV">screen and case</a>,
+          <a href="https://www.amazon.nl/dp/B0B3NDR9PK">charger</a>.
+        </p>
         <p class="after">
           Then follow the
           <a
@@ -407,9 +448,9 @@
         </p>
       </section>
 
-      <section id="install" class="section">
+      <section id="install" class="section -alt">
         <div class="intro">
-          <h2>Running in two minutes</h2>
+          <h2>Running in 2 minutes</h2>
           <p>On any machine that can reach Home Assistant.</p>
         </div>
         <div class="install">
