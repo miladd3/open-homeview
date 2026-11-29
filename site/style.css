@@ -577,6 +577,17 @@ h2 {
   text-align: center;
 }
 
+/* ---- clip: the kiosk filmed on a real wall ---- */
+
+.clip {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 72px;
+  border-radius: 14px;
+  background: var(--stage);
+}
+
 /* ---- config ---- */
 
 .split {

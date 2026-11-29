@@ -77,3 +77,15 @@ for (const tab of tabs) {
     next.focus()
   })
 }
+
+// The wall clip: plays muted while on screen, and only then loads. With reduced
+// motion it stays on its poster, with controls to play it by hand.
+const clip = document.getElementById('clip')
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  clip.controls = true
+} else {
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) clip.play().catch(() => {})
+    else clip.pause()
+  }).observe(clip)
+}
