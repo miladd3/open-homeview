@@ -5,6 +5,8 @@
 
 import { readFile } from 'node:fs/promises'
 
+import { haApiUrl } from './haProxy.ts'
+
 const CACHE_MS = 60_000
 
 type Json = Record<string, unknown>
@@ -36,7 +38,7 @@ export function createSchemaHandler(options: {
   let cached: { at: number; body: string } | null = null
 
   async function entityIds(): Promise<string[]> {
-    const response = await fetch(`${options.haUrl.replace(/\/$/, '')}/api/states`, {
+    const response = await fetch(haApiUrl(options.haUrl, 'states'), {
       headers: { authorization: `Bearer ${options.token}` },
       signal: AbortSignal.timeout(5_000),
     })

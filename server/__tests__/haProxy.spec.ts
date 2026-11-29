@@ -1,10 +1,27 @@
 import { describe, expect, it } from 'vitest'
 
-import { entityIdsIn, inspectClientMessage } from '../haProxy.ts'
+import { entityIdsIn, haApiUrl, haWebSocketUrl, inspectClientMessage } from '../haProxy.ts'
 
 const allowed = new Set(['light.bedroom', 'scene.bedroom_read', 'camera.doorbell'])
 const inspect = (message: Record<string, unknown>) =>
   inspectClientMessage({ id: 1, ...message }, allowed, 'real-token')
+
+describe('Home Assistant URLs', () => {
+  it.each([
+    ['http://ha.lan:8123', 'ws://ha.lan:8123/api/websocket'],
+    ['https://ha.example.com/', 'wss://ha.example.com/api/websocket'],
+    ['http://supervisor/core', 'ws://supervisor/core/websocket'],
+  ])('WebSocket for %s', (haUrl, expected) => {
+    expect(haWebSocketUrl(haUrl)).toBe(expected)
+  })
+
+  it.each([
+    ['http://ha.lan:8123', 'http://ha.lan:8123/api/camera_proxy/camera.door'],
+    ['http://supervisor/core/', 'http://supervisor/core/api/camera_proxy/camera.door'],
+  ])('camera for %s', (haUrl, expected) => {
+    expect(haApiUrl(haUrl, 'camera_proxy/camera.door')).toBe(expected)
+  })
+})
 
 describe('entityIdsIn', () => {
   it('finds entity IDs anywhere in the config and ignores other strings', () => {

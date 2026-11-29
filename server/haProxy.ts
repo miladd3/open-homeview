@@ -45,6 +45,23 @@ export async function readConfig(
 
 type Message = Record<string, unknown> & { id?: number; type?: string }
 
+const isSupervisor = (haUrl: string) => new URL(haUrl).hostname === 'supervisor'
+const trimSlash = (url: string) => url.replace(/\/$/, '')
+
+/**
+ * Home Assistant's WebSocket URL. Through the Supervisor (http://supervisor/core)
+ * it's `/core/websocket`, without the `/api` that Core itself uses.
+ */
+export function haWebSocketUrl(haUrl: string): string {
+  const base = trimSlash(haUrl).replace(/^http/, 'ws')
+  return isSupervisor(haUrl) ? `${base}/websocket` : `${base}/api/websocket`
+}
+
+/** A REST URL such as `camera_proxy/camera.x`: `/api/…` both on Core and through the Supervisor. */
+export function haApiUrl(haUrl: string, path: string): string {
+  return `${trimSlash(haUrl)}/api/${path}`
+}
+
 const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/
 const CAMERA_PATH = /^\/api\/(camera_proxy_stream|camera_proxy)\/(camera\.[a-z0-9_]+)(?:\?.*)?$/
 // Message types home-assistant-js-websocket needs besides the filtered ones below.
@@ -114,7 +131,7 @@ export function inspectClientMessage(
 
 export function createHaProxy({ haUrl, token, configPath, fallbackConfigPath }: HaProxyOptions) {
   const wss = new WebSocketServer({ noServer: true })
-  const upstreamUrl = `${haUrl.replace(/^http/, 'ws').replace(/\/$/, '')}/api/websocket`
+  const upstreamUrl = haWebSocketUrl(haUrl)
 
   async function allowedEntities() {
     try {
@@ -191,7 +208,7 @@ export function createHaProxy({ haUrl, token, configPath, fallbackConfigPath }: 
     const abort = new AbortController()
     res.on('close', () => abort.abort())
     try {
-      const upstream = await fetch(`${haUrl.replace(/\/$/, '')}/api/${match[1]}/${match[2]}`, {
+      const upstream = await fetch(haApiUrl(haUrl, `${match[1]}/${match[2]}`), {
         headers: { authorization: `Bearer ${token}` },
         signal: abort.signal,
       })

@@ -22,6 +22,8 @@ RUN npm ci --omit=dev --ignore-scripts
 
 # ---- runtime ----
 FROM node:24-alpine
+# su-exec: the entrypoint drops from root to `node` (docker-entrypoint.sh).
+RUN apk add --no-cache su-exec
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=8080 \
@@ -30,10 +32,13 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json kiosk.example.yaml kiosk.schema.json ./
 COPY server ./server
 COPY --from=build /app/dist ./dist
+COPY --chmod=755 docker-entrypoint.sh ./
 
-USER node
+# No `USER node`: the entrypoint prepares /config for the Home Assistant app as
+# root, then runs the server as `node`.
 EXPOSE 8080
 VOLUME /config
 HEALTHCHECK --interval=30s --timeout=3s CMD wget -q --spider http://127.0.0.1:8080/healthz || exit 1
+ENTRYPOINT ["/app/docker-entrypoint.sh"]
 # Node 24 runs the TypeScript directly (type stripping).
 CMD ["node", "server/main.ts"]
