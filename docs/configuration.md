@@ -2,6 +2,14 @@
 
 Everything Open HomeView shows — controls, the dashboard layout, scenes, events, weather, color swatches, the theme, wallpaper, and standby faces — lives in `kiosk.yaml`. Start from [`kiosk.example.yaml`](../kiosk.example.yaml), which has comments for every section.
 
+## How it fits together
+
+- A **control** is one thing you operate from the wall screen: the lights, a camera, the TV, the vacuum. You list them under `controls:`.
+- Its **type** (`lights`, `camera`, `vacuum`…) decides its keys and what it can do. See the [gallery](gallery.md) for every type.
+- Each control shows as a **widget** on the **dashboard**. Long-press a widget for its **quick view** (a brightness slider, for example), and tap it to open the control's full-screen **screen**.
+- In standby the wall screen shows **faces**: a clock, plus any widgets you put in its slots.
+- **Packs** add extra control types, faces or themes without rebuilding (see [Packs](#packs)).
+
 ## Screens
 
 | Screen        | What it does                                                                                                                      |

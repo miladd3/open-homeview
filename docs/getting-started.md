@@ -44,6 +44,8 @@ controls:
           - scene.living_room_rest
 ```
 
+Each entry under `controls:` is one thing you operate from the screen, here all your lights. It gets a widget on the dashboard and a full-screen view you open with a tap ([how it fits together](configuration.md#how-it-fits-together)).
+
 Without a `dashboard:` section, Open HomeView builds one automatically from your clock, weather, Lights groups, and controls. The kiosk checks `kiosk.yaml` every minute and reloads itself when the file changes — no container restart needed.
 
 To add more controls (thermostat, vacuum, TV, camera, locks, sensors), custom pages, doorbell/motion events, or standby faces, start from [`kiosk.example.yaml`](../kiosk.example.yaml) and see the full [Configuration](configuration.md) reference.
