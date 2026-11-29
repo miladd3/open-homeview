@@ -17,7 +17,7 @@ image: ghcr.io/miladd3/open-homeview
 homeassistant_api: true
 # /config in the container; /addon_configs/<repo-hash>_open_homeview on the host.
 map:
-  - addon_config:rw
+  - app_config:rw
 ports:
   8080/tcp: 8080
 ports_description:

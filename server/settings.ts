@@ -1,6 +1,7 @@
 // Where the server finds Home Assistant. In order, per setting:
 //  1. environment variables (Docker),
-//  2. /data/options.json, the Home Assistant app's options (`ha_url`, `ha_token`, `schema_entities`),
+//  2. /data/options.json, the Home Assistant app's options (`ha_url`, `ha_token`, `schema_entities`);
+//     the entrypoint copies it to OPTIONS_PATH, since only root can read the original,
 //  3. the Supervisor (`SUPERVISOR_TOKEN` at http://supervisor/core), when neither gave a URL or token.
 // See docs/adr/0002-supervisor-token-by-default.md.
 
@@ -28,7 +29,9 @@ interface AppOptions {
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 
 /** The Home Assistant app's options, or `undefined` outside the app. */
-export function readAppOptions(path = OPTIONS_PATH): AppOptions | undefined {
+export function readAppOptions(
+  path = process.env.OPTIONS_PATH || OPTIONS_PATH,
+): AppOptions | undefined {
   if (!existsSync(path)) return undefined
   return JSON.parse(readFileSync(path, 'utf8')) as AppOptions
 }

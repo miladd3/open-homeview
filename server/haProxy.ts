@@ -62,6 +62,27 @@ export function haApiUrl(haUrl: string, path: string): string {
   return `${trimSlash(haUrl)}/api/${path}`
 }
 
+/**
+ * GET from Home Assistant with the token. Follows redirects to the same host and
+ * keeps the token, which fetch drops when the port changes: Home Assistant OS
+ * 2026.11 serves Core on port 80 and redirects :8123 there.
+ */
+export async function fetchHa(url: string, token: string, signal?: AbortSignal): Promise<Response> {
+  for (let hops = 0; ; hops++) {
+    const response = await fetch(url, {
+      headers: { authorization: `Bearer ${token}` },
+      redirect: 'manual',
+      signal,
+    })
+    const location = response.headers.get('location')
+    if (response.status < 300 || response.status >= 400 || !location || hops === 3) return response
+    const next = new URL(location, url)
+    if (next.hostname !== new URL(url).hostname) return response
+    await response.body?.cancel()
+    url = next.href
+  }
+}
+
 const ENTITY_ID = /^[a-z_]+\.[a-z0-9_]+$/
 const CAMERA_PATH = /^\/api\/(camera_proxy_stream|camera_proxy)\/(camera\.[a-z0-9_]+)(?:\?.*)?$/
 // Message types home-assistant-js-websocket needs besides the filtered ones below.
@@ -144,7 +165,12 @@ export function createHaProxy({ haUrl, token, configPath, fallbackConfigPath }: 
 
   function bridge(client: WebSocket) {
     const allowed = allowedEntities()
-    const upstream = new WebSocket(upstreamUrl)
+    // Follow Home Assistant's :8123 → :80 redirect (see fetchHa), but only to the same
+    // host: the auth message that follows carries the token.
+    const upstream = new WebSocket(upstreamUrl, { followRedirects: true, maxRedirects: 3 })
+    upstream.on('redirect', (url: string) => {
+      if (new URL(url).hostname !== new URL(upstreamUrl).hostname) upstream.terminate()
+    })
     const pending: string[] = []
 
     const close = () => {
@@ -208,10 +234,11 @@ export function createHaProxy({ haUrl, token, configPath, fallbackConfigPath }: 
     const abort = new AbortController()
     res.on('close', () => abort.abort())
     try {
-      const upstream = await fetch(haApiUrl(haUrl, `${match[1]}/${match[2]}`), {
-        headers: { authorization: `Bearer ${token}` },
-        signal: abort.signal,
-      })
+      const upstream = await fetchHa(
+        haApiUrl(haUrl, `${match[1]}/${match[2]}`),
+        token,
+        abort.signal,
+      )
       res.writeHead(upstream.status, {
         'content-type': upstream.headers.get('content-type') ?? 'application/octet-stream',
         'cache-control': 'no-store',

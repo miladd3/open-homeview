@@ -274,3 +274,7 @@ A pack is code you choose to run on your wall screen. It can't see the Home
 Assistant token, and it can only reach the entities listed in `kiosk.yaml`. But it can
 do anything else a web page can do, so only install packs you trust. The built
 `index.js` is not minified, so you can read it first.
+
+## Releasing
+
+See [docs/releasing.md](docs/releasing.md): tag the image first, then bump the Home Assistant app version.

@@ -5,7 +5,7 @@
 
 import { readFile } from 'node:fs/promises'
 
-import { haApiUrl } from './haProxy.ts'
+import { fetchHa, haApiUrl } from './haProxy.ts'
 
 const CACHE_MS = 60_000
 
@@ -38,10 +38,11 @@ export function createSchemaHandler(options: {
   let cached: { at: number; body: string } | null = null
 
   async function entityIds(): Promise<string[]> {
-    const response = await fetch(haApiUrl(options.haUrl, 'states'), {
-      headers: { authorization: `Bearer ${options.token}` },
-      signal: AbortSignal.timeout(5_000),
-    })
+    const response = await fetchHa(
+      haApiUrl(options.haUrl, 'states'),
+      options.token,
+      AbortSignal.timeout(5_000),
+    )
     if (!response.ok) throw new Error(`Home Assistant returned HTTP ${response.status}`)
     const states = (await response.json()) as { entity_id: string }[]
     return states.map((state) => state.entity_id).sort()
