@@ -20,7 +20,7 @@ function start(config = testConfig) {
   scope.run(() =>
     useEvents((event) => {
       fired.push(event.entityId)
-      kiosk.openApp(event.appId, { message: event.message })
+      kiosk.openControl(event.controlId, { message: event.message })
     }),
   )
   return { mock, kiosk, fired, scope }
@@ -29,18 +29,18 @@ function start(config = testConfig) {
 describe('events', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('a doorbell ring opens the camera over standby and apps', async () => {
+  it('a doorbell ring opens the camera over standby and controls', async () => {
     const { mock, kiosk, fired, scope } = start()
-    kiosk.openApp('lights')
+    kiosk.openControl('lights')
     kiosk.sleep()
 
     mock.fireEvent(testConfig.events[0]!)
     await nextTick()
 
     expect(fired).toEqual(['event.front_door_doorbell'])
-    expect(kiosk.overlay).toEqual({ appId: 'front-door', message: 'Someone is at the door' })
+    expect(kiosk.overlay).toEqual({ controlId: 'front-door', message: 'Someone is at the door' })
     expect(kiosk.standby).toBe(false)
-    expect(kiosk.activeAppId).toBeNull()
+    expect(kiosk.activeControlId).toBeNull()
 
     // Standby waits while the camera is open.
     kiosk.sleep()
@@ -57,9 +57,9 @@ describe('events', () => {
     scope.stop()
   })
 
-  it('a state event fires when the entity changes to `to`, and opens a sheet app', async () => {
+  it('a state event fires when the entity changes to `to`, and opens a sheet control', async () => {
     const config = parseHomeConfig({
-      apps: [
+      controls: [
         {
           id: 'adguard',
           type: 'switch',
@@ -76,7 +76,7 @@ describe('events', () => {
     await nextTick()
 
     expect(fired).toEqual(['binary_sensor.motion'])
-    expect(kiosk.activeAppId).toBe('adguard')
+    expect(kiosk.activeControlId).toBe('adguard')
     expect(kiosk.overlay).toBeNull()
     expect(kiosk.standby).toBe(false)
     scope.stop()

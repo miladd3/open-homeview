@@ -1,50 +1,50 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-import { isOverlay } from '@/apps'
+import { isOverlay } from '@/controls'
 import { useConfigStore } from './config'
 
-/** An app shown over everything, even standby (a camera). */
+/** A control shown over everything, even standby (a camera). */
 export interface Overlay {
-  appId: string
+  controlId: string
   /** Set when an event opened it, e.g. "Someone is at the door". */
   message?: string
 }
 
 export interface OpenAppOptions {
-  /** Shown by overlay apps, e.g. "Someone is at the door". */
+  /** Shown by overlay controls, e.g. "Someone is at the door". */
   message?: string
-  /** A part of the app's screen to scroll to, e.g. a Lights group. */
+  /** A part of the control's screen to scroll to, e.g. a Lights group. */
   focus?: string
 }
 
 /** UI-level state that overlays the routed views. */
 export const useKioskStore = defineStore('kiosk', () => {
-  const activeAppId = ref<string | null>(null)
+  const activeControlId = ref<string | null>(null)
   const focus = ref<string>()
   const overlay = ref<Overlay | null>(null)
   /** Showing standby faces (the screen is idle). */
   const standby = ref(false)
 
   /**
-   * Opens an app's screen: over everything for types like camera, else as a
-   * sheet. Also wakes the screen, so an event can open an app from standby.
+   * Opens a control's screen: over everything for types like camera, else as a
+   * sheet. Also wakes the screen, so an event can open a control from standby.
    */
-  function openApp(appId: string, options: OpenAppOptions = {}) {
-    const app = useConfigStore().home.apps.find((item) => item.id === appId)
+  function openControl(controlId: string, options: OpenAppOptions = {}) {
+    const control = useConfigStore().home.controls.find((item) => item.id === controlId)
     standby.value = false
-    if (app && isOverlay(app)) {
-      closeApp()
-      overlay.value = { appId, message: options.message }
+    if (control && isOverlay(control)) {
+      closeControl()
+      overlay.value = { controlId, message: options.message }
       return
     }
-    // A sheet opened under an overlay app shows once that closes.
-    activeAppId.value = appId
+    // A sheet opened under an overlay control shows once that closes.
+    activeControlId.value = controlId
     focus.value = options.focus
   }
 
-  function closeApp() {
-    activeAppId.value = null
+  function closeControl() {
+    activeControlId.value = null
     focus.value = undefined
   }
 
@@ -54,7 +54,7 @@ export const useKioskStore = defineStore('kiosk', () => {
 
   function sleep() {
     if (overlay.value) return
-    closeApp()
+    closeControl()
     standby.value = true
   }
 
@@ -63,12 +63,12 @@ export const useKioskStore = defineStore('kiosk', () => {
   }
 
   return {
-    activeAppId,
+    activeControlId,
     focus,
     overlay,
     standby,
-    openApp,
-    closeApp,
+    openControl,
+    closeControl,
     closeOverlay,
     sleep,
     wake,

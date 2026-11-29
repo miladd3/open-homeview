@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onErrorCaptured, onMounted, ref, useTemplateRef } from 'vue'
 
-import { hasScreen, quickOf, widgetOf } from '@/apps'
+import { hasScreen, quickOf, widgetOf } from '@/controls'
 import { useLongPress } from '@/composables/useLongPress'
 import type { DashboardWidget } from '@/config/home'
 import type { WidgetMode } from '@/kit/define'
@@ -9,7 +9,7 @@ import type { OpenAppOptions } from '@/stores/kiosk'
 import { useKioskStore } from '@/stores/kiosk'
 
 // One widget on the dashboard or in a face slot. Catches the widget's errors (a
-// grey cell instead of a broken page), opens its app's screen on `open`, and
+// grey cell instead of a broken page), opens its control's screen on `open`, and
 // shows the type's quick control over it on a long-press (or emits `longpress`
 // when it has none: the dashboard then enters edit mode).
 // In a face slot (`complication`), it sets `--cell` from its own height, which
@@ -21,7 +21,7 @@ const emit = defineEmits<{ longpress: [] }>()
 
 const kiosk = useKioskStore()
 const failed = ref(false)
-const quick = computed(() => quickOf(props.widget.app))
+const quick = computed(() => quickOf(props.widget.control))
 const showQuick = ref(false)
 // Settings only go to widgets that have some, so others get no stray attribute.
 const settings = computed(() =>
@@ -41,13 +41,13 @@ onMounted(() => {
 })
 
 onErrorCaptured((error) => {
-  console.error(`[${props.mode}] the ${props.widget.app.type} widget failed:`, error)
+  console.error(`[${props.mode}] the ${props.widget.control.type} widget failed:`, error)
   failed.value = true
   return false
 })
 
 function open(options?: OpenAppOptions) {
-  if (hasScreen(props.widget.app)) kiosk.openApp(props.widget.app.id, options)
+  if (hasScreen(props.widget.control)) kiosk.openControl(props.widget.control.id, options)
 }
 
 const longPress = useLongPress(() => {
@@ -73,9 +73,9 @@ onBeforeUnmount(() => observer?.disconnect())
   >
     <div v-if="failed" class="error">Widget error</div>
     <component
-      :is="widgetOf(widget.app)"
+      :is="widgetOf(widget.control)"
       v-else
-      :app="widget.app"
+      :control="widget.control"
       :size="widget.size"
       :mode="mode"
       :settings="settings"
@@ -84,7 +84,7 @@ onBeforeUnmount(() => observer?.disconnect())
     <template v-if="showQuick && quick">
       <div class="scrim" @click="showQuick = false" />
       <div class="quick">
-        <component :is="quick" :app="widget.app" :settings="settings" />
+        <component :is="quick" :control="widget.control" :settings="settings" />
       </div>
     </template>
   </div>

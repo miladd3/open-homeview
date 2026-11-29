@@ -1,5 +1,5 @@
-// Everything an app type's or face's UI may use (its .vue files and status).
-// App and face folders import only from here and from '@/kit/define', so whatever is
+// Everything a control type's or face's UI may use (its .vue files and status).
+// Control and face folders import only from here and from '@/kit/define', so whatever is
 // exported here is public: keep it small.
 
 export { default as IconButton } from '@/components/atoms/IconButton.vue'
@@ -11,9 +11,9 @@ export { default as ClockDisplay } from '@/components/molecules/ClockDisplay.vue
 export { formatTime, useNow } from '@/composables/useNow'
 export { icons } from '@/config/icons'
 export { kelvinToRgb } from '@/ha/lightColor'
-export { onOffStatus, useEntities, useEntity, useService } from './app'
-export { default as AppSheet } from './AppSheet.vue'
-export type { AppStatus, WidgetMode, WidgetSize } from './define'
+export { onOffStatus, useEntities, useEntity, useService } from './control'
+export { default as ControlScreen } from './ControlScreen.vue'
+export type { ControlStatus, WidgetMode, WidgetSize } from './define'
 export { default as FaceSlot } from './FaceSlot'
 export { default as Stepper } from './Stepper.vue'
 export { default as Surface } from './Surface.vue'

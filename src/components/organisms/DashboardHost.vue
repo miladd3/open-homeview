@@ -2,7 +2,7 @@
 import { Plus } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef } from 'vue'
 
-import { widgetSizes } from '@/apps'
+import { widgetSizes } from '@/controls'
 import { useLongPress } from '@/composables/useLongPress'
 import type { DashboardWidget } from '@/config/home'
 import { layoutOf, resetLayout, saveLayout } from '@/config/layout'
@@ -122,7 +122,7 @@ const background = useLongPress(
 )
 
 function cycleSize(widget: DashboardWidget) {
-  const sizes = widgetSizes(widget.app)
+  const sizes = widgetSizes(widget.control)
   const resized = { ...widget, size: sizes[(sizes.indexOf(widget.size) + 1) % sizes.length]! }
   keys.set(resized, keyOf(widget))
   setDraft(draft.value.map((page) => page.map((item) => (item === widget ? resized : item))))
@@ -304,13 +304,13 @@ onBeforeUnmount(() => {
             <button
               class="remove"
               type="button"
-              :aria-label="`Remove ${placed.item.app.name}`"
+              :aria-label="`Remove ${placed.item.control.name}`"
               @click="remove(placed.item)"
             >
               –
             </button>
             <button
-              v-if="widgetSizes(placed.item.app).length > 1"
+              v-if="widgetSizes(placed.item.control).length > 1"
               class="size"
               type="button"
               :aria-label="`Size ${placed.item.size}`"

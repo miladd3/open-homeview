@@ -168,8 +168,8 @@
               One YAML file
             </dt>
             <dd>
-              Rooms, scenes, apps and entity IDs live in <code>kiosk.yaml</code>, with autocomplete
-              in your editor. Save it and the screen reloads by itself.
+              Rooms, scenes, controls and entity IDs live in <code>kiosk.yaml</code>, with
+              autocomplete in your editor. Save it and the screen reloads by itself.
             </dd>
           </div>
           <div>
@@ -193,7 +193,7 @@
             </dt>
             <dd>
               A doorbell ring opens the camera over everything, even from standby. Any entity can
-              open any app.
+              open any control.
             </dd>
           </div>
           <div>
@@ -216,8 +216,8 @@
               Yours to change
             </dt>
             <dd>
-              3 themes, drag-and-drop editing on the screen, and runtime packs for your own widgets,
-              faces and themes. No rebuild needed.
+              3 themes, drag-and-drop editing on the screen, and packs for your own widgets, faces
+              and themes. No rebuild needed.
             </dd>
           </div>
         </dl>
@@ -327,8 +327,8 @@
         <div class="intro -left">
           <h2>Your whole wall in one file</h2>
           <p>
-            List your apps, put them on the dashboard, and pick what wakes the screen. The container
-            reads this file and refuses everything it doesn't list.
+            List your controls, put them on the dashboard, and pick what wakes the screen. The
+            container reads this file and refuses everything it doesn't list.
           </p>
           <p>
             <a
@@ -341,7 +341,7 @@
         <pre class="code"><code><span class="k">theme</span>: glass
 <span class="k">weather</span>: weather.forecast_home
 
-<span class="k">apps</span>:
+<span class="k">controls</span>:
   - <span class="k">id</span>: lights
     <span class="k">type</span>: lights
     <span class="k">groups</span>:
@@ -354,7 +354,7 @@
 <span class="k">dashboard</span>:
   - - clock
     - weather
-    - { <span class="k">app</span>: lights, <span class="k">group</span>: living-room }
+    - { <span class="k">control</span>: lights, <span class="k">group</span>: living-room }
     - { <span class="k">type</span>: lock, <span class="k">entity</span>: lock.front_door }
 
 <span class="k">events</span>:

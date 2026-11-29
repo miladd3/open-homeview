@@ -61,31 +61,31 @@ function haProxy(haUrl: string, token: string): Plugin {
 }
 
 /**
- * What runtime packs import instead of bundling (see src/addons.ts). The build
- * puts each in a file with a fixed name under /addon-kit/, keeping all its
+ * What packs import instead of bundling (see src/packs.ts). The build
+ * puts each in a file with a fixed name under /pack-kit/, keeping all its
  * exports, and an import map in index.html points the names at them. The
  * kiosk's own code imports the same files, so there is only one copy of each.
  */
-const ADDON_MODULES: Record<string, string> = {
+const PACK_MODULES: Record<string, string> = {
   vue: 'vue',
   zod: 'zod',
   '@open-homeview/kit': fileURLToPath(new URL('./src/kit/index.ts', import.meta.url)),
   '@open-homeview/kit/define': fileURLToPath(new URL('./src/kit/define.ts', import.meta.url)),
 }
-const addonFile = (name: string) =>
-  `addon-kit/${name.replace(/^@open-homeview\//, '').replace('/', '-')}.js`
+const packFile = (name: string) =>
+  `pack-kit/${name.replace(/^@open-homeview\//, '').replace('/', '-')}.js`
 
-function addonModules(): Plugin {
+function packModules(): Plugin {
   let base = '/'
   return {
-    name: 'addon-modules',
+    name: 'pack-modules',
     apply: 'build',
     configResolved(config) {
       base = config.base
     },
     buildStart() {
-      for (const [name, id] of Object.entries(ADDON_MODULES))
-        this.emitFile({ type: 'chunk', id, fileName: addonFile(name), preserveSignature: 'strict' })
+      for (const [name, id] of Object.entries(PACK_MODULES))
+        this.emitFile({ type: 'chunk', id, fileName: packFile(name), preserveSignature: 'strict' })
     },
     transformIndexHtml: {
       order: 'pre',
@@ -95,7 +95,7 @@ function addonModules(): Plugin {
           attrs: { type: 'importmap' },
           children: JSON.stringify({
             imports: Object.fromEntries(
-              Object.keys(ADDON_MODULES).map((name) => [name, `${base}${addonFile(name)}`]),
+              Object.keys(PACK_MODULES).map((name) => [name, `${base}${packFile(name)}`]),
             ),
           }),
           injectTo: 'head-prepend',
@@ -137,7 +137,7 @@ export default defineConfig(({ command, mode }) => {
       vue(),
       vueDevTools(),
       kioskConfig(),
-      addonModules(),
+      packModules(),
       ...(live ? [haProxy(HA_URL!, HA_TOKEN!)] : []),
       ...(demo ? [demoConfig()] : []),
     ],

@@ -1,5 +1,5 @@
-// Small Zod building blocks shared by kiosk.yaml's schema (home.ts) and the app
-// types (src/apps). They add friendly error messages and editor hover help.
+// Small Zod building blocks shared by kiosk.yaml's schema (home.ts) and the control
+// types (src/controls). They add friendly error messages and editor hover help.
 
 import { z } from 'zod'
 
@@ -39,6 +39,17 @@ export function didYouMean(word: unknown, options: readonly string[]): string {
   return best ? ` Did you mean "${best}"?` : ''
 }
 
+/** Keys renamed before v0.1.0 (docs/adr/0001-controls-not-apps.md), and their new names. */
+const RENAMED_KEYS: Record<string, string> = { apps: 'controls', app: 'control', addons: 'packs' }
+
+/** `.apps is not a known key. Did you mean "controls"?`, for an unknown key among `keys`. */
+export function unknownKey(key: string, keys: readonly string[]): string {
+  const renamed = RENAMED_KEYS[key]
+  const hint =
+    renamed && keys.includes(renamed) ? ` Did you mean "${renamed}"?` : didYouMean(key, keys)
+  return `.${key} is not a known key.${hint}`
+}
+
 // ---- building blocks ----
 
 /** An object that rejects unknown keys, naming the closest known one. */
@@ -47,7 +58,7 @@ export function object<Shape extends z.ZodRawShape>(shape: Shape) {
   return z.strictObject(shape, {
     error: (issue) =>
       issue.code === 'unrecognized_keys'
-        ? issue.keys.map((key) => `.${key} is not a known key.${didYouMean(key, keys)}`).join('\n')
+        ? issue.keys.map((key) => unknownKey(key, keys)).join('\n')
         : undefined,
   })
 }

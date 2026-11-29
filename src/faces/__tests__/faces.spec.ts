@@ -111,7 +111,7 @@ describe('standby', () => {
     expect(kiosk.standby).toBe(false)
   })
 
-  it('a slot widget that opens its app wakes to it', async () => {
+  it('a slot widget that opens its control wakes to it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(DAY)
     const wrapper = await mountApp()
@@ -122,6 +122,6 @@ describe('standby', () => {
     await wrapper.findAll('.modular-face .widget-cell .kit-widget')[2]!.trigger('click')
     await flushPromises()
     expect(kiosk.standby).toBe(false)
-    expect(kiosk.activeAppId).toBe('lights')
+    expect(kiosk.activeControlId).toBe('lights')
   })
 })

@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import { testConfig } from '@/__tests__/testConfig'
-import type { LightsApp } from '@/apps'
+import type { LightsControl } from '@/controls'
 import { ConfigError, parseHomeConfig } from '../home'
 
 const room = { id: 'den', name: 'Den', lights: ['light.den'] }
-/** A config with one Lights app holding these groups. */
+/** A config with one Lights control holding these groups. */
 const withGroups = (...groups: unknown[]) => ({
-  apps: [{ id: 'lights', type: 'lights', name: 'Lights', groups }],
+  controls: [{ id: 'lights', type: 'lights', name: 'Lights', groups }],
 })
 const lightsOf = (config: ReturnType<typeof parseHomeConfig>) =>
-  config.apps.find((app): app is LightsApp => app.type === 'lights')!
+  config.controls.find((control): control is LightsControl => control.type === 'lights')!
 const camera = { id: 'door', name: 'Door', type: 'camera', camera: 'camera.door' }
 
 describe('parseHomeConfig', () => {
@@ -21,7 +21,7 @@ describe('parseHomeConfig', () => {
       'office',
     ])
     expect(lightsOf(testConfig).groups[0]!.scenes).toHaveLength(4)
-    expect(testConfig.apps.filter((a) => !a.hidden).map((a) => a.type)).toEqual([
+    expect(testConfig.controls.filter((a) => !a.hidden).map((a) => a.type)).toEqual([
       'lights',
       'vacuum',
       'tv',
@@ -32,7 +32,7 @@ describe('parseHomeConfig', () => {
     expect(testConfig.events).toEqual([
       {
         entityId: 'event.front_door_doorbell',
-        appId: 'front-door',
+        controlId: 'front-door',
         to: undefined,
         eventTypes: ['ring'],
         message: 'Someone is at the door',
@@ -52,7 +52,7 @@ describe('parseHomeConfig', () => {
 
   it('fills in defaults for an empty file', () => {
     const config = parseHomeConfig(null)
-    expect(config.dashboard.flat().map((w) => w.app.type)).toEqual(['clock'])
+    expect(config.dashboard.flat().map((w) => w.control.type)).toEqual(['clock'])
     expect(config.theme).toEqual({ name: 'glass', graphics: 'full', mode: 'dark' })
     expect(config.wallpaper).toBeUndefined()
     expect(config.standby).toEqual({
@@ -65,7 +65,7 @@ describe('parseHomeConfig', () => {
   it('fills big-clock with the weather by default, when there is a weather entity', () => {
     const { faces } = parseHomeConfig({ weather: 'weather.home' }).standby
     expect(faces).toHaveLength(1)
-    expect(faces[0]!.slots.bottom).toMatchObject({ app: { type: 'weather' }, size: '2x1' })
+    expect(faces[0]!.slots.bottom).toMatchObject({ control: { type: 'weather' }, size: '2x1' })
   })
 
   it('reads faces: short form, options with defaults, and slots like dashboard entries', () => {
@@ -74,7 +74,10 @@ describe('parseHomeConfig', () => {
       standby: {
         faces: [
           'night',
-          { face: 'modular', slots: { right1: { app: 'lights', group: 'den' }, right2: 'clock' } },
+          {
+            face: 'modular',
+            slots: { right1: { control: 'lights', group: 'den' }, right2: 'clock' },
+          },
           { face: 'home-modular', color: '#123456' },
         ],
       },
@@ -83,13 +86,15 @@ describe('parseHomeConfig', () => {
     expect(night).toEqual({ face: 'night', options: {}, slots: {} })
     expect(modular!.options).toEqual({ color: '#ff9f0a' })
     expect(modular!.slots.right1).toMatchObject({
-      app: { id: 'lights' },
+      control: { id: 'lights' },
       size: '1x1',
       settings: { group: 'den' },
     })
-    // An inline slot entry is a hidden app, named by its path, like on the dashboard.
-    expect(modular!.slots.right2!.app.id).toBe('standby/faces/1/slots/right2')
-    expect(config.apps.some((app) => app.id === 'standby/faces/1/slots/right2')).toBe(true)
+    // An inline slot entry is a hidden control, named by its path, like on the dashboard.
+    expect(modular!.slots.right2!.control.id).toBe('standby/faces/1/slots/right2')
+    expect(config.controls.some((control) => control.id === 'standby/faces/1/slots/right2')).toBe(
+      true,
+    )
     expect(homeModular!.options).toEqual({ color: '#123456' })
   })
 
@@ -118,12 +123,12 @@ describe('parseHomeConfig', () => {
     expect(config.events).toEqual([])
   })
 
-  it('reads camera apps and events', () => {
+  it('reads camera controls and events', () => {
     const config = parseHomeConfig({
-      apps: [{ ...camera, hidden: true, autoCloseSeconds: 30 }],
+      controls: [{ ...camera, hidden: true, autoCloseSeconds: 30 }],
       events: [{ entity: 'binary_sensor.driveway_motion', to: 'on', open: 'door' }],
     })
-    expect(config.apps[0]).toMatchObject({
+    expect(config.controls[0]).toMatchObject({
       type: 'camera',
       hidden: true,
       entities: { camera: 'camera.door' },
@@ -131,31 +136,31 @@ describe('parseHomeConfig', () => {
     })
     expect(config.events[0]).toEqual({
       entityId: 'binary_sensor.driveway_motion',
-      appId: 'door',
+      controlId: 'door',
       to: 'on',
       eventTypes: [],
       message: undefined,
     })
   })
 
-  it('gathers app entity IDs into app.entities', () => {
+  it('gathers control entity IDs into control.entities', () => {
     const config = parseHomeConfig({
-      apps: [{ id: 'tv', name: 'TV', type: 'tv', player: 'media_player.tv' }],
+      controls: [{ id: 'tv', name: 'TV', type: 'tv', player: 'media_player.tv' }],
     })
-    expect(config.apps[0]).toMatchObject({ entities: { player: 'media_player.tv' } })
+    expect(config.controls[0]).toMatchObject({ entities: { player: 'media_player.tv' } })
   })
 
-  it('builds a dashboard without `dashboard:`: clock, weather, each Lights group, other apps', () => {
+  it('builds a dashboard without `dashboard:`: clock, weather, each Lights group, other controls', () => {
     const config = parseHomeConfig({
       weather: 'weather.home',
-      apps: [
-        ...withGroups(room, { name: 'Hall', lights: ['light.hall'] }).apps,
+      controls: [
+        ...withGroups(room, { name: 'Hall', lights: ['light.hall'] }).controls,
         camera,
         { ...camera, id: 'back', hidden: true },
       ],
     })
     expect(
-      config.dashboard.flat().map((w) => [w.app.type, w.size, w.settings.group ?? null]),
+      config.dashboard.flat().map((w) => [w.control.type, w.size, w.settings.group ?? null]),
     ).toEqual([
       ['clock', '1x1', null],
       ['weather', '1x1', null],
@@ -165,24 +170,24 @@ describe('parseHomeConfig', () => {
     ])
   })
 
-  it('reads dashboard entries: short form, app links with widget keys, and inline types', () => {
+  it('reads dashboard entries: short form, control links with widget keys, and inline types', () => {
     const config = parseHomeConfig({
       ...withGroups(room),
       dashboard: [
         [
           'clock',
-          { app: 'lights', group: 'den', size: '2x1' },
+          { control: 'lights', group: 'den', size: '2x1' },
           { type: 'scene', entity: 'scene.movie_night' },
           { type: 'sensor', entity: 'sensor.outside', name: 'Outside', icon: 'trees' },
         ],
-        [{ app: 'lights' }],
+        [{ control: 'lights' }],
       ],
     })
     const [page1, page2] = config.dashboard
     expect(page1!.map((w) => w.size)).toEqual(['1x1', '2x1', '1x1', '1x1'])
-    expect(page1![1]).toMatchObject({ app: { id: 'lights' }, settings: { group: 'den' } })
-    // Inline entries become hidden apps of their own, named after their entity.
-    expect(page1![2]!.app).toMatchObject({
+    expect(page1![1]).toMatchObject({ control: { id: 'lights' }, settings: { group: 'den' } })
+    // Inline entries become hidden controls of their own, named after their entity.
+    expect(page1![2]!.control).toMatchObject({
       id: 'dashboard/0/2',
       type: 'scene',
       name: 'Movie night',
@@ -190,8 +195,8 @@ describe('parseHomeConfig', () => {
       hidden: true,
       entities: { entity: 'scene.movie_night' },
     })
-    expect(page1![3]!.app).toMatchObject({ name: 'Outside', icon: 'trees' })
-    expect(config.apps.map((a) => a.id)).toContain('dashboard/0/2')
+    expect(page1![3]!.control).toMatchObject({ name: 'Outside', icon: 'trees' })
+    expect(config.controls.map((a) => a.id)).toContain('dashboard/0/2')
     expect(page2![0]!.settings).toEqual({})
   })
 
@@ -211,73 +216,87 @@ describe('parseHomeConfig', () => {
   it('lists every problem, not just the first', () => {
     expect(() =>
       parseHomeConfig({ theme: 'glas', ...withGroups({ ...room, icon: 'unicorn' }) }),
-    ).toThrow(/theme must be one of: .*\napps\[0\]\.groups\[0\]\.icon "unicorn"/)
+    ).toThrow(/theme must be one of: .*\ncontrols\[0\]\.groups\[0\]\.icon "unicorn"/)
   })
 
   it.each([
     [
       withGroups({ ...room, lights: ['switch.den'] }),
-      'apps[0].groups[0].lights[0] "switch.den" must be a light.* entity',
+      'controls[0].groups[0].lights[0] "switch.den" must be a light.* entity',
     ],
-    [withGroups({ ...room, icon: 'unicorn' }), 'apps[0].groups[0].icon "unicorn" is not a known'],
-    [withGroups({ ...room, lights: [] }), 'apps[0].groups[0].lights needs at least one light'],
-    [withGroups(room, room), 'apps[0].groups[1].id "den" is used twice'],
+    [
+      withGroups({ ...room, icon: 'unicorn' }),
+      'controls[0].groups[0].icon "unicorn" is not a known',
+    ],
+    [withGroups({ ...room, lights: [] }), 'controls[0].groups[0].lights needs at least one light'],
+    [withGroups(room, room), 'controls[0].groups[1].id "den" is used twice'],
     [withGroups(room, { name: 'den', lights: ['light.x'] }), 'groups[1].id "den" is used twice'],
-    [{ apps: [{ id: 'l', type: 'lights', name: 'L' }] }, 'apps[0].groups is required'],
-    [withGroups(), 'apps[0].groups needs at least one group'],
-    [{ apps: [{ id: 'x', name: 'X', type: 'radio' }] }, 'apps[0].type must be one of'],
-    [{ apps: [{ ...camera, camera: undefined }] }, 'apps[0].camera is required'],
+    [{ controls: [{ id: 'l', type: 'lights', name: 'L' }] }, 'controls[0].groups is required'],
+    [withGroups(), 'controls[0].groups needs at least one group'],
+    [{ controls: [{ id: 'x', name: 'X', type: 'radio' }] }, 'controls[0].type must be one of'],
+    [{ controls: [{ ...camera, camera: undefined }] }, 'controls[0].camera is required'],
     [
-      { apps: [camera], events: [{ entity: 'event.ring', open: 'dor' }] },
-      'events[0].open "dor" is not an app ID. Did you mean "door"?',
+      { controls: [camera], events: [{ entity: 'event.ring', open: 'dor' }] },
+      'events[0].open "dor" is not a control ID. Did you mean "door"?',
     ],
     [
-      { apps: [camera], events: [{ entity: 'binary_sensor.motion', open: 'door' }] },
+      { controls: [camera], events: [{ entity: 'binary_sensor.motion', open: 'door' }] },
       "events[0] needs `to`, the state that fires it (e.g. to: 'on')",
     ],
     [
-      { apps: [camera], events: [{ entity: 'event.ring', to: 'on', open: 'door' }] },
+      { controls: [camera], events: [{ entity: 'event.ring', to: 'on', open: 'door' }] },
       'events[0].to is not for event.* entities',
     ],
     [
       {
-        apps: [camera],
+        controls: [camera],
         events: [{ entity: 'switch.x', to: 'on', eventTypes: ['ring'], open: 'door' }],
       },
       'events[0].eventTypes is only for event.* entities',
     ],
-    [{ apps: [{ id: 't', name: 'T', type: 'tv' }] }, 'apps[0].player is required'],
+    [{ controls: [{ id: 't', name: 'T', type: 'tv' }] }, 'controls[0].player is required'],
     [
-      { apps: [{ id: 't', name: 'T', type: 'tv', entities: { player: 'media_player.tv' } }] },
-      'apps[0].entities is not a known key',
+      { controls: [{ id: 't', name: 'T', type: 'tv', entities: { player: 'media_player.tv' } }] },
+      'controls[0].entities is not a known key',
     ],
     [{ doorbell: { camera: 'camera.door' } }, 'doorbell is not a known key'],
     [{ rooms: [room] }, 'rooms is not a known key'],
+    // Renamed before v0.1.0 (docs/adr/0001-controls-not-apps.md), and refused, not aliased.
+    [{ apps: [] }, 'apps is not a known key. Did you mean "controls"?'],
+    [{ addons: [] }, 'addons is not a known key. Did you mean "packs"?'],
     [
-      { apps: [{ id: 't', name: 'T', type: 'tv', player: 'media_player.tv', remot: 'remote.tv' }] },
-      'apps[0].remot is not a known key. Did you mean "remote"?',
+      { dashboard: [[{ app: 'tv' }]] },
+      'dashboard[0][0].app is not a known key. Did you mean "control"?',
+    ],
+    [
+      {
+        controls: [
+          { id: 't', name: 'T', type: 'tv', player: 'media_player.tv', remot: 'remote.tv' },
+        ],
+      },
+      'controls[0].remot is not a known key. Did you mean "remote"?',
     ],
     [{ colors: [{ name: 'Odd', rgb: [1, 2] }] }, 'colors[0].rgb must be [r, g, b]'],
     [{ colors: [{ name: 'None' }] }, 'colors[0] needs kelvin: 2700 or rgb: [r, g, b]'],
     [
       withGroups({ ...room, scene: [] }),
-      'apps[0].groups[0].scene is not a known key. Did you mean "scenes"?',
+      'controls[0].groups[0].scene is not a known key. Did you mean "scenes"?',
     ],
     [{ wallpapr: ['#000', '#fff'] }, 'wallpapr is not a known key. Did you mean "wallpaper"?'],
     [withGroups({ ...room, icon: 'sofaa' }), '"sofaa" is not a known icon. Did you mean "sofa"?'],
-    [{ apps: [{ id: 'v', name: 'V', type: 'vacum' }] }, 'Did you mean "vacuum"?'],
+    [{ controls: [{ id: 'v', name: 'V', type: 'vacum' }] }, 'Did you mean "vacuum"?'],
     [
       withGroups({ ...room, scenes: ['light.den'] }),
-      'apps[0].groups[0].scenes[0] "light.den" must be a scene.* entity',
+      'controls[0].groups[0].scenes[0] "light.den" must be a scene.* entity',
     ],
     [
       withGroups({ ...room, scenes: [{ entity: 'scene.x', colour: [] }] }),
-      'apps[0].groups[0].scenes[0].colour is not a known key. Did you mean "colors"?',
+      'controls[0].groups[0].scenes[0].colour is not a known key. Did you mean "colors"?',
     ],
-    [withGroups({ id: 'den', lights: ['light.den'] }), 'apps[0].groups[0].name is required'],
+    [withGroups({ id: 'den', lights: ['light.den'] }), 'controls[0].groups[0].name is required'],
     [
-      { apps: [{ id: 'l', type: 'lights', name: 'L', groups: {} }] },
-      'apps[0].groups must be a list',
+      { controls: [{ id: 'l', type: 'lights', name: 'L', groups: {} }] },
+      'controls[0].groups must be a list',
     ],
     [{ timings: {} }, 'timings is not a known key'],
     [{ nightHours: {} }, 'nightHours is not a known key'],
@@ -299,8 +318,8 @@ describe('parseHomeConfig', () => {
     ],
     [
       {
-        apps: [camera],
-        standby: { faces: [{ face: 'modular', slots: { right1: { app: 'door' } } }] },
+        controls: [camera],
+        standby: { faces: [{ face: 'modular', slots: { right1: { control: 'door' } } }] },
       },
       "standby.faces[0].slots.right1 camera can't sit on a face. These can: ",
     ],
@@ -337,20 +356,20 @@ describe('parseHomeConfig', () => {
     [{ dashboard: [['clok']] }, 'dashboard[0][0] must be one of: '],
     [{ dashboard: [['clok']] }, 'Did you mean "clock"?'],
     [
-      { apps: [camera], dashboard: [[{ app: 'dor' }]] },
-      'dashboard[0][0].app "dor" is not an app ID. Did you mean "door"?',
+      { controls: [camera], dashboard: [[{ control: 'dor' }]] },
+      'dashboard[0][0].control "dor" is not a control ID. Did you mean "door"?',
     ],
     [
-      { apps: [camera], dashboard: [[{ app: 'door', size: '4x2' }]] },
+      { controls: [camera], dashboard: [[{ control: 'door', size: '4x2' }]] },
       'dashboard[0][0].size camera widgets are 1x1 or 2x1 or 2x2, not 4x2',
     ],
-    [{ dashboard: [[{ app: 'x', size: '3x3' }]] }, 'dashboard[0][0].size must be one of: 1x1'],
+    [{ dashboard: [[{ control: 'x', size: '3x3' }]] }, 'dashboard[0][0].size must be one of: 1x1'],
     [
-      { ...withGroups(room), dashboard: [[{ app: 'lights', group: 'dne' }]] },
+      { ...withGroups(room), dashboard: [[{ control: 'lights', group: 'dne' }]] },
       'dashboard[0][0] group "dne" is not a group of lights. Did you mean "den"?',
     ],
     [
-      { ...withGroups(room), dashboard: [[{ app: 'lights', grup: 'den' }]] },
+      { ...withGroups(room), dashboard: [[{ control: 'lights', grup: 'den' }]] },
       'dashboard[0][0].grup is not a known key. Did you mean "group"?',
     ],
     [{ dashboard: [[{ type: 'lock' }]] }, 'dashboard[0][0].entity is required'],
@@ -359,7 +378,10 @@ describe('parseHomeConfig', () => {
       'dashboard[0][0].entity "light.x" must be a lock.* entity',
     ],
     [{ dashboard: [[{ type: 'clock', id: 'c' }]] }, 'dashboard[0][0].id is not a known key'],
-    [{ dashboard: [[{ size: '1x1' }]] }, 'dashboard[0][0] needs `app` (an app ID) or `type`'],
+    [
+      { dashboard: [[{ size: '1x1' }]] },
+      'dashboard[0][0] needs `control` (a control ID) or `type`',
+    ],
     [{ dashboard: [['weather']] }, 'dashboard[0][0] needs `weather:`'],
     [{ dashboard: [[]] }, 'dashboard[0] needs at least one widget'],
   ])('points at the broken key in %j', (raw, message) => {

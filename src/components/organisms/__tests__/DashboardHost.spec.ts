@@ -131,7 +131,7 @@ describe('editing the dashboard', () => {
   })
 
   it('the example config offers a widget for each of its entities', () => {
-    expect(testConfig.gallery.map((widget) => widget.app.name)).toEqual(
+    expect(testConfig.gallery.map((widget) => widget.control.name)).toEqual(
       expect.arrayContaining(['Kitchen', 'Bedroom read', 'Indoor temperature']),
     )
   })

@@ -8,7 +8,9 @@ import { useLightGroup } from '../useLightGroup'
 
 const ids = ['light.den_lamp', 'light.den_ceiling']
 const config = parseHomeConfig({
-  apps: [{ id: 'lights', type: 'lights', name: 'Lights', groups: [{ name: 'Den', lights: ids }] }],
+  controls: [
+    { id: 'lights', type: 'lights', name: 'Lights', groups: [{ name: 'Den', lights: ids }] },
+  ],
 })
 
 describe('useLightGroup', () => {

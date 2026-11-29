@@ -13,12 +13,12 @@ export const useConfigStore = defineStore('config', () => {
   const isExample = ref(false)
   /** Editing the dashboard on the screen needs kiosk.yaml's `editPin`. */
   const pinSet = ref(false)
-  /** Runtime packs that were skipped, and why. */
-  const addonWarnings = ref<string[]>([])
+  /** Packs that were skipped, and why. */
+  const packWarnings = ref<string[]>([])
   const layoutProblem = ref<string>()
   /** Problems that don't stop the kiosk: skipped packs, an ignored layout.yaml. */
   const warnings = computed(() => [
-    ...addonWarnings.value,
+    ...packWarnings.value,
     ...(layoutProblem.value ? [layoutProblem.value] : []),
   ])
 
@@ -36,5 +36,5 @@ export const useConfigStore = defineStore('config', () => {
     source.value = { text: from.text, layout: from.layout }
   }
 
-  return { home, source, isExample, pinSet, addonWarnings, warnings, load, set }
+  return { home, source, isExample, pinSet, packWarnings, warnings, load, set }
 })

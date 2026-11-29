@@ -1,6 +1,6 @@
-// The kit for an app type's, face's or theme's index.ts: `defineAppType`,
+// The kit for a control type's, face's or theme's index.ts: `defineControlType`,
 // `defineFace`, `defineTheme` and the kiosk.yaml field helpers. Each folder in
-// src/apps, src/faces and src/themes has `export default define…(...)`; the
+// src/controls, src/faces and src/themes has `export default define…(...)`; the
 // index.ts next to them finds them all.
 //
 // kiosk.yaml's schema is built from the types' index.ts files, so they must load
@@ -46,8 +46,8 @@ type Simplify<T> = { [K in keyof T]: T[K] } & {}
 type Outputs<Shape extends z.ZodRawShape> = { [K in keyof Shape]: z.output<Shape[K]> }
 type Inputs<Shape extends z.ZodRawShape> = { [K in keyof Shape]?: z.input<Shape[K]> }
 
-/** Keys every app has, whatever its type. */
-function appBase(defaultIcon: IconName) {
+/** Keys every control has, whatever its type. */
+function controlBase(defaultIcon: IconName) {
   return {
     id: text.meta({ description: 'Unique ID, e.g. vacuum.' }),
     name: text,
@@ -58,23 +58,23 @@ function appBase(defaultIcon: IconName) {
     }),
   }
 }
-type AppBase = Outputs<ReturnType<typeof appBase>>
+type ControlBase = Outputs<ReturnType<typeof controlBase>>
 
 /**
- * An app as parsed from kiosk.yaml. Its entity IDs sit right on the app in the
- * YAML (`camera: camera.door`); the kiosk reads them from `app.entities`.
+ * A control as parsed from kiosk.yaml. Its entity IDs sit right on the control in the
+ * YAML (`camera: camera.door`); the kiosk reads them from `control.entities`.
  */
-export type ParsedApp<
+export type ParsedControl<
   Type extends string,
   Entities extends z.ZodRawShape,
   Settings extends z.ZodRawShape,
 > = Simplify<
-  { type: Type } & AppBase & Outputs<Settings> & { entities: Simplify<Outputs<Entities>> }
+  { type: Type } & ControlBase & Outputs<Settings> & { entities: Simplify<Outputs<Entities>> }
 >
 
-export interface AppStatus {
+export interface ControlStatus {
   text: string
-  /** The app is doing something worth highlighting (cleaning, TV on…). */
+  /** The control is doing something worth highlighting (cleaning, TV on…). */
   active: boolean
 }
 
@@ -85,7 +85,7 @@ export interface FinishContext {
   weather?: string
 }
 
-export interface WidgetSpec<App, WidgetSettings extends z.ZodRawShape> {
+export interface WidgetSpec<Control, WidgetSettings extends z.ZodRawShape> {
   /** The widget, as a lazy import: `() => import('./VacuumWidget.vue')`. */
   widgetScreen: Loader
   /** Shown over the widget on a long-press, e.g. a brightness slider. */
@@ -94,24 +94,24 @@ export interface WidgetSpec<App, WidgetSettings extends z.ZodRawShape> {
   sizes: [WidgetSize, ...WidgetSize[]]
   /** May sit in a face slot. */
   complication?: boolean
-  /** Keys of the widget itself on a dashboard entry (`{ app: lights, group: den }`). */
+  /** Keys of the widget itself on a dashboard entry (`{ control: lights, group: den }`). */
   settings?: WidgetSettings
-  /** Checks the settings against the app. Returns the problem, if any. */
-  check?: (app: NoInfer<App>, settings: Outputs<WidgetSettings>) => string | undefined
+  /** Checks the settings against the control. Returns the problem, if any. */
+  check?: (control: NoInfer<Control>, settings: Outputs<WidgetSettings>) => string | undefined
   /**
-   * One widget per part of the app, as `settings` keys (`[{ group: den }, …]` for Lights).
-   * The gallery offers each one next to the app's own widget, and a dashboard made
+   * One widget per part of the control, as `settings` keys (`[{ group: den }, …]` for Lights).
+   * The gallery offers each one next to the control's own widget, and a dashboard made
    * without `dashboard:` shows them in its place.
    */
-  variants?: (app: NoInfer<App>) => Inputs<WidgetSettings>[]
+  variants?: (control: NoInfer<Control>) => Inputs<WidgetSettings>[]
 }
 
-export interface AppTypeSpec<
+export interface ControlTypeSpec<
   Type extends string,
   Entities extends z.ZodRawShape,
   Settings extends z.ZodRawShape,
   WidgetSettings extends z.ZodRawShape,
-  App,
+  Control,
 > {
   /** What kiosk.yaml's `type:` says, e.g. `vacuum`. Must match the folder name. */
   type: Type
@@ -119,9 +119,9 @@ export interface AppTypeSpec<
   description: string
   /** The icon when kiosk.yaml sets none. Default: house. */
   icon?: IconName
-  /** Home Assistant entity IDs the app uses. They end up in `app.entities`. */
+  /** Home Assistant entity IDs the control uses. They end up in `control.entities`. */
   entities: Entities
-  /** Any other keys, kept on the app as they are. */
+  /** Any other keys, kept on the control as they are. */
   settings?: Settings
   /**
    * Opens on the top layer, over standby, instead of as a sheet (a camera).
@@ -129,19 +129,19 @@ export interface AppTypeSpec<
    */
   overlay?: boolean
   /**
-   * The full-screen view, as a lazy import: `() => import('./VacuumPanel.vue')`.
-   * Gets `app`, an optional `focus` (a part to scroll to) and emits `close`.
+   * The full-screen view, as a lazy import: `() => import('./VacuumScreen.vue')`.
+   * Gets `control`, an optional `focus` (a part to scroll to) and emits `close`.
    * Overlay types also get the event's `message`. Leave out for a widget-only type.
    */
   screen?: Loader
   /** The dashboard widget. Leave out for a 1x1 widget built from `status`. */
-  widget?: WidgetSpec<App, WidgetSettings>
+  widget?: WidgetSpec<Control, WidgetSettings>
   /** One-line live status, for the default widget. */
-  status?: (app: App) => ComputedRef<AppStatus | null>
+  status?: (control: Control) => ComputedRef<ControlStatus | null>
   /** Fills in what depends on the rest of kiosk.yaml, e.g. the color swatches. */
-  finish?: (app: ParsedApp<Type, Entities, Settings>, context: FinishContext) => App
-  /** Fake Home Assistant entities for the app, for dev mode without Home Assistant. */
-  mock: (app: App) => HassEntity[]
+  finish?: (control: ParsedControl<Type, Entities, Settings>, context: FinishContext) => Control
+  /** Fake Home Assistant entities for the control, for dev mode without Home Assistant. */
+  mock: (control: Control) => HassEntity[]
 }
 
 /** light.living_room_lamp → Living room lamp */
@@ -150,32 +150,32 @@ function nameFrom(id: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-export function defineAppType<
+export function defineControlType<
   const Type extends string,
   Entities extends z.ZodRawShape,
   Settings extends z.ZodRawShape = {},
   WidgetSettings extends z.ZodRawShape = {},
-  App = ParsedApp<Type, Entities, Settings>,
->(spec: AppTypeSpec<Type, Entities, Settings, WidgetSettings, App>) {
+  Control = ParsedControl<Type, Entities, Settings>,
+>(spec: ControlTypeSpec<Type, Entities, Settings, WidgetSettings, Control>) {
   if (!spec.screen && !spec.widget)
-    throw new Error(`App type ${spec.type} needs a screen or a widget`)
+    throw new Error(`Control type ${spec.type} needs a screen or a widget`)
   const entityKeys = new Set(Object.keys(spec.entities))
-  const base = appBase(spec.icon ?? 'house')
+  const base = controlBase(spec.icon ?? 'house')
   const own = {
     type: z.literal(spec.type).meta({ description: spec.description }),
     ...spec.entities,
     ...spec.settings,
   }
   const split = (raw: Record<string, unknown>) => {
-    const app: Record<string, unknown> = {}
+    const control: Record<string, unknown> = {}
     const entities: Record<string, unknown> = {}
     for (const [key, value] of Object.entries(raw)) {
       if (entityKeys.has(key)) entities[key] = value
-      else app[key] = value
+      else control[key] = value
     }
-    return { ...app, entities } as ParsedApp<Type, Entities, Settings>
+    return { ...control, entities } as ParsedControl<Type, Entities, Settings>
   }
-  /** An entry in `apps:`. */
+  /** An entry in `controls:`. */
   const schema = object({ ...base, ...own }).transform(split)
   /**
    * A dashboard entry (`{ type: scene, entity: scene.x }`): no `id` (the kiosk
@@ -197,9 +197,9 @@ export function defineAppType<
   return { ...spec, schema, inlineSchema }
 }
 
-/** The app config a definition produces, e.g. `AppOf<typeof vacuum>`. */
-export type AppOf<Definition> = Definition extends { mock: (app: infer App) => unknown }
-  ? App
+/** The control config a definition produces, e.g. `ControlOf<typeof vacuum>`. */
+export type ControlOf<Definition> = Definition extends { mock: (control: infer Control) => unknown }
+  ? Control
   : never
 
 /** A place for a widget on a face, in the sizes that fit it. The first fits best. */

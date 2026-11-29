@@ -10,7 +10,7 @@ import { configEntityIds, useMissingEntities } from '../useMissingEntities'
 
 const config = parseHomeConfig({
   weather: 'weather.home',
-  apps: [
+  controls: [
     {
       id: 'lights',
       type: 'lights',

@@ -20,14 +20,14 @@ theme:
 
 weather: weather.forecast_home
 
-# Your apps. Each has a widget on the dashboard, and most open full screen when
+# Your controls. Each has a widget on the dashboard, and most open full screen when
 # you tap it (✕ or Esc closes them).
 # Types: vacuum, tv, switch (any on/off entity plus optional sensors), lights,
 # camera. These have only a widget: clock, weather, scene, light, climate, lock,
 # sensor; they are usually written right on the dashboard (see below).
-apps:
+controls:
   # Every light on its own, sorted into groups. Groups are the rooms: each is a
-  # section of the app with its scenes, and can be a widget on the dashboard.
+  # section of the control with its scenes, and can be a widget on the dashboard.
   # `id` defaults to the name in lower case with dashes (Living Room → living-room).
   - id: lights
     type: lights
@@ -144,29 +144,29 @@ apps:
 # The Home screen: pages of widgets, swiped sideways. Widgets flow into a grid
 # of 5 x 3 cells (on 1280x720) in order; `size` is columns x rows and must be
 # one the widget offers (the first is the default). A page that is full goes
-# on to the next. Leave `dashboard` out for one made from your apps: the clock,
-# the weather, each Lights group, then every app without `hidden: true`.
+# on to the next. Leave `dashboard` out for one made from your controls: the clock,
+# the weather, each Lights group, then every control without `hidden: true`.
 #   clock                     a type with no keys
-#   { app: vacuum }           the widget of an app above
+#   { control: vacuum }           the widget of a control above
 #   { type: lock, entity: … } a widget-only type written right here
 dashboard:
   - # page 1
     - clock
     # ⌄ ⌃ change the target in the 2x2 size.
     - { type: climate, entity: climate.living_room, name: Living Room, size: 2x2 }
-    - { app: front-door } # a snapshot; tap for the live camera
+    - { control: front-door } # a snapshot; tap for the live camera
     - weather # the `weather:` entity above
-    # One Lights group: its icon toggles it, a tap elsewhere opens it in the app.
+    # One Lights group: its icon toggles it, a tap elsewhere opens its screen.
     # Long-press any light widget for a brightness slider.
-    - { app: lights, group: living-room }
-    - { app: lights, group: bedroom }
-    - { app: lights, group: office }
+    - { control: lights, group: living-room }
+    - { control: lights, group: bedroom }
+    - { control: lights, group: office }
     - { type: scene, entity: scene.living_room_rest, name: Rest }
-    - { app: vacuum, size: 2x1 }
-    - { app: lights } # every light: how many are on
-    - { app: tv }
+    - { control: vacuum, size: 2x1 }
+    - { control: lights } # every light: how many are on
+    - { control: tv }
   - # page 2
-    - { app: adguard }
+    - { control: adguard }
     - { type: light, entity: light.hallway, name: Hallway }
     - { type: lock, entity: lock.front_door, name: Front Door }
     - { type: sensor, entity: sensor.outdoor_temperature, name: Outside, size: 2x1 }
@@ -175,7 +175,7 @@ dashboard:
 # Edit the dashboard on the screen: long-press it. Drag to reorder (hold at the
 # edge for the next page), tap the size to change it, – removes, ＋ adds, Done
 # saves to layout.yaml next to this file (it then replaces `dashboard` above;
-# "Reset layout" deletes it). The ＋ gallery offers your apps, Lights groups,
+# "Reset layout" deletes it). The ＋ gallery offers your controls, Lights groups,
 # clock, weather, and a widget for each entity listed here. Nothing else: the
 # screen can never reach more than this file lists.
 entities:
@@ -186,16 +186,16 @@ entities:
 # Lock edit mode with a PIN (quote it). The server checks it; the page never sees it.
 # editPin: '1234'
 
-# Runtime packs: app types, faces or themes built with `npm run build:addon`,
-# copied to /config/addons/<name>/. Only the ones listed here load. They run in
+# Packs: control types, faces or themes built with `npm run build:pack`,
+# copied to /config/packs/<name>/. Only the ones listed here load. They run in
 # the browser like built-in ones, so only add packs you trust. See CONTRIBUTING.md.
-# addons: [garage-door]
+# packs: [garage-door]
 
-# Things happening in Home Assistant that open an app on their own, over
+# Things happening in Home Assistant that open a control on their own, over
 # everything (also wakes from standby).
 #   entity: an event.* entity (doorbell ring, button press) fires every time it
 #           changes. Any other entity fires when its state changes to `to`.
-#   open:   the app ID to open.
+#   open:   the control ID to open.
 events:
   - entity: event.front_door_doorbell
     open: front-door
@@ -209,7 +209,7 @@ events:
   #   to: 'on'
   #   open: front-door
 
-# Color swatches in the Lights app. Use `kelvin` for whites, `rgb` for colors.
+# Color swatches in the Lights control. Use `kelvin` for whites, `rgb` for colors.
 colors:
   - { name: Warm white, kelvin: 2200 }
   - { name: Soft white, kelvin: 2700 }
@@ -237,15 +237,15 @@ standby:
       slots:
         right1: weather
         right2: { type: climate, entity: climate.living_room, name: Living Room }
-        right3: { app: lights }
+        right3: { control: lights }
     - face: home-modular
       color: '#5e5ce6'
       slots:
         top1: clock
-        top2: { app: lights, group: living-room }
+        top2: { control: lights, group: living-room }
         top3: { type: lock, entity: lock.front_door, name: Front Door }
         bottom1: { type: scene, entity: scene.living_room_rest, name: Rest }
-        bottom2: { app: vacuum }
+        bottom2: { control: vacuum }
         bottom3: { type: sensor, entity: sensor.outdoor_temperature, name: Outside }
     - face: big-clock
       slots: { bottom: weather }

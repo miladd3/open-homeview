@@ -1,7 +1,7 @@
 // The on-screen editor's calls to the server (server/kiosk.ts). Each throws an
 // Error with the server's reason ("Wrong PIN", "light.x is not in kiosk.yaml").
 
-import { widgetSizes } from '@/apps'
+import { widgetSizes } from '@/controls'
 import { demoCall, isDemo } from '@/demo'
 import type { DashboardEntry, DashboardWidget } from './home'
 
@@ -21,8 +21,8 @@ async function call(method: string, path: string, pin?: string, body?: unknown) 
 /** The dashboard as layout.yaml writes it: each widget's entry, with `size` only when not the default. */
 export function layoutOf(pages: DashboardWidget[][]): DashboardEntry[][] {
   return pages.map((page) =>
-    page.map(({ app, entry, size }) => {
-      if (size === widgetSizes(app)[0]) return entry
+    page.map(({ control, entry, size }) => {
+      if (size === widgetSizes(control)[0]) return entry
       return { ...(typeof entry === 'string' ? { type: entry } : entry), size }
     }),
   )

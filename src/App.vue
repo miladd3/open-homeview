@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-import { isOverlay, screenOf } from '@/apps'
+import { isOverlay, screenOf } from '@/controls'
 import DevToolbar from '@/components/organisms/DevToolbar.vue'
 import StandbyHost from '@/components/organisms/StandbyHost.vue'
 import { useConfigReload } from '@/composables/useConfigReload'
@@ -17,13 +17,13 @@ const config = useConfigStore()
 const kiosk = useKioskStore()
 const mock = useEntitiesStore().mock()
 
-const activeApp = computed(() => {
-  const app = config.home.apps.find((app) => app.id === kiosk.activeAppId)
-  return app && !isOverlay(app) ? app : undefined
+const activeControl = computed(() => {
+  const control = config.home.controls.find((control) => control.id === kiosk.activeControlId)
+  return control && !isOverlay(control) ? control : undefined
 })
-const overlayApp = computed(() => {
-  const app = config.home.apps.find((app) => app.id === kiosk.overlay?.appId)
-  return app && isOverlay(app) ? app : undefined
+const overlayControl = computed(() => {
+  const control = config.home.controls.find((control) => control.id === kiosk.overlay?.controlId)
+  return control && isOverlay(control) ? control : undefined
 })
 // kiosk.yaml's wallpaper, over the theme's.
 const wallpaper = computed(
@@ -34,7 +34,7 @@ const wallpaper = computed(
     },
 )
 
-useEvents((event) => kiosk.openApp(event.appId, { message: event.message }))
+useEvents((event) => kiosk.openControl(event.controlId, { message: event.message }))
 useConfigReload()
 useTouchCursor()
 useThemeHost(config.home)
@@ -52,12 +52,12 @@ if (isDemo) imitateTouch()
 
     <Transition name="sheet">
       <component
-        :is="screenOf(activeApp)"
-        v-if="activeApp"
-        :key="activeApp.id"
-        :app="activeApp"
+        :is="screenOf(activeControl)"
+        v-if="activeControl"
+        :key="activeControl.id"
+        :control="activeControl"
         :focus="kiosk.focus"
-        @close="kiosk.closeApp"
+        @close="kiosk.closeControl"
       />
     </Transition>
 
@@ -65,10 +65,10 @@ if (isDemo) imitateTouch()
 
     <Transition name="overlay">
       <component
-        :is="screenOf(overlayApp)"
-        v-if="overlayApp"
-        :key="overlayApp.id"
-        :app="overlayApp"
+        :is="screenOf(overlayControl)"
+        v-if="overlayControl"
+        :key="overlayControl.id"
+        :control="overlayControl"
         :message="kiosk.overlay?.message"
         @close="kiosk.closeOverlay"
       />

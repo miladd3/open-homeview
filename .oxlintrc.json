@@ -9,7 +9,7 @@
   },
   "overrides": [
     {
-      "files": ["src/apps/*/**", "src/faces/*/**", "src/themes/*/**", "templates/*/**"],
+      "files": ["src/controls/*/**", "src/faces/*/**", "src/themes/*/**", "templates/*/**"],
       "excludeFiles": ["**/__tests__/**"],
       "rules": {
         "no-restricted-imports": [
@@ -18,7 +18,7 @@
             "patterns": [
               {
                 "group": ["*", "!vue", "!@lucide/vue", "!@/kit", "!@/kit/define", "!./*", "!."],
-                "message": "App, face and theme folders import only from @/kit, @/kit/define, vue, @lucide/vue and their own folder."
+                "message": "Control, face and theme folders import only from @/kit, @/kit/define, vue, @lucide/vue and their own folder."
               }
             ]
           }

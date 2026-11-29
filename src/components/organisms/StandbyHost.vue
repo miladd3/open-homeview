@@ -13,7 +13,7 @@ import WidgetCell from './WidgetCell.vue'
 // Standby: after `standby.afterSeconds` without a touch, kiosk.yaml's faces,
 // swiped sideways. During night hours only the night face shows, dimmed. A tap
 // wakes to the dashboard, except a tap on a slot widget, which does the widget's
-// action. An open overlay app (a camera) keeps the screen awake (kiosk.sleep).
+// action. An open overlay control (a camera) keeps the screen awake (kiosk.sleep).
 const { standby } = useConfigStore().home
 const kiosk = useKioskStore()
 const now = useNow()

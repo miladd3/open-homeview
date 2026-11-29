@@ -112,8 +112,8 @@
         }
       ]
     },
-    "apps": {
-      "description": "Your apps. Each has a widget, a full-screen view, or both.",
+    "controls": {
+      "description": "Your controls. Each has a widget, a full-screen view, or both.",
       "anyOf": [
         {
           "type": "array",
@@ -812,7 +812,7 @@
                       ],
                       "additionalProperties": false
                     },
-                    "description": "Sections of the app, e.g. one per room."
+                    "description": "Sections of the control, e.g. one per room."
                   }
                 },
                 "required": [
@@ -1689,7 +1689,7 @@
       ]
     },
     "dashboard": {
-      "description": "Pages of widgets on the Home screen, in order. Leave out for one made from your apps.",
+      "description": "Pages of widgets on the Home screen, in order. Leave out for one made from your controls.",
       "anyOf": [
         {
           "minItems": 1,
@@ -1708,7 +1708,7 @@
       ]
     },
     "events": {
-      "description": "Things in Home Assistant that open an app on their own, e.g. a ring opens the camera.",
+      "description": "Things in Home Assistant that open a control on their own, e.g. a ring opens the camera.",
       "anyOf": [
         {
           "type": "array",
@@ -1724,7 +1724,7 @@
               "open": {
                 "type": "string",
                 "minLength": 1,
-                "description": "ID of the app to open, e.g. a camera app."
+                "description": "ID of the control to open, e.g. a camera control."
               },
               "to": {
                 "description": "Fires when the entity's state changes to this, e.g. 'on'. Not for event.* entities.",
@@ -1863,8 +1863,8 @@
         }
       ]
     },
-    "addons": {
-      "description": "Runtime packs to load: folder names in /config/addons/ (an app type, face or theme each).",
+    "packs": {
+      "description": "Packs to load: folder names in /config/packs/ (a control type, face or theme each).",
       "anyOf": [
         {
           "type": "array",
@@ -1970,8 +1970,8 @@
         {
           "type": "object",
           "properties": {
-            "app": {
-              "description": "The ID of an app in `apps:`.",
+            "control": {
+              "description": "The ID of a control in `controls:`.",
               "anyOf": [
                 {
                   "type": "string",
@@ -1983,7 +1983,7 @@
               ]
             },
             "type": {
-              "description": "An app type written right here, with its keys. One of: camera, climate, clock, light, lights, lock, scene, sensor, switch, tv, vacuum, weather.",
+              "description": "A control type written right here, with its keys. One of: camera, climate, clock, light, lights, lock, scene, sensor, switch, tv, vacuum, weather.",
               "anyOf": [
                 {
                   "type": "string",
@@ -2016,7 +2016,7 @@
           "additionalProperties": {}
         }
       ],
-      "description": "A widget: `clock`, `{ app: <id> }` for an app in `apps:`, or `{ type: <type>, ... }` written inline."
+      "description": "A widget: `clock`, `{ control: <id> }` for a control in `controls:`, or `{ type: <type>, ... }` written inline."
     },
     "faceEntry": {
       "anyOf": [

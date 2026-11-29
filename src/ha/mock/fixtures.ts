@@ -1,4 +1,4 @@
-import { type LightsApp, mockAppEntities } from '@/apps'
+import { type LightsControl, mockControlEntities } from '@/controls'
 import type { EventConfig, HomeConfig } from '@/config/home'
 import { kelvinToRgb, type Rgb } from '../lightColor'
 import type { HassEntities, HassEntity } from '../types'
@@ -13,9 +13,9 @@ export interface ScenePreset {
 /** What each scene does in the mock: its group's lights take the scene's first color. */
 export function createScenePresets(config: HomeConfig): Record<string, ScenePreset> {
   return Object.fromEntries(
-    config.apps.flatMap((app) =>
-      app.type === 'lights'
-        ? (app as LightsApp).groups.flatMap((group) =>
+    config.controls.flatMap((control) =>
+      control.type === 'lights'
+        ? (control as LightsControl).groups.flatMap((group) =>
             group.scenes.map((scene) => [
               scene.entityId,
               { lights: group.lightEntityIds, brightnessPct: 70, rgb: hexToRgb(scene.colors[0]) },
@@ -43,10 +43,10 @@ function eventEntity(event: EventConfig): HassEntity {
 
 export function createFixtures(config: HomeConfig): HassEntities {
   const list: HassEntity[] = [
-    // Before the apps, so an event on an app's own entity (a switch) keeps the app's state.
+    // Before the controls, so an event on a control's own entity (a switch) keeps the control's state.
     ...config.events.map(eventEntity),
 
-    ...config.apps.flatMap(mockAppEntities),
+    ...config.controls.flatMap(mockControlEntities),
 
     ...(config.weatherEntityId
       ? [

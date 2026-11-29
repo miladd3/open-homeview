@@ -1,14 +1,14 @@
 import '@fontsource-variable/inter'
 import './styles/base.scss'
 
-import { loadAddons } from './addons'
+import { loadPacks } from './packs'
 
-// Runtime packs first: kiosk.yaml's schema (config/home.ts, loaded by ./boot) is
-// built from every app type, face and theme, packs included.
+// Packs first: kiosk.yaml's schema (config/home.ts, loaded by ./boot) is
+// built from every control type, face and theme, packs included.
 async function start() {
-  const addonWarnings = await loadAddons()
+  const packWarnings = await loadPacks()
   const { boot } = await import('./boot')
-  await boot(addonWarnings)
+  await boot(packWarnings)
 }
 
 void start()

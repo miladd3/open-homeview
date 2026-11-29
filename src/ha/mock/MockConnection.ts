@@ -1,4 +1,4 @@
-import type { VacuumApp } from '@/apps'
+import type { VacuumControl } from '@/controls'
 import type { EventConfig, HomeConfig } from '@/config/home'
 import { kelvinToRgb } from '../lightColor'
 import type {
@@ -27,7 +27,7 @@ export class MockConnection implements HaConnection {
   private vacuumTimer: ReturnType<typeof setInterval> | null = null
   private vacuumProgress = 0
   private scenePresets: Record<string, ScenePreset>
-  private vacuum: Partial<VacuumApp['entities']>
+  private vacuum: Partial<VacuumControl['entities']>
 
   constructor(
     config: HomeConfig,
@@ -36,7 +36,7 @@ export class MockConnection implements HaConnection {
   ) {
     this.states = initial
     this.scenePresets = createScenePresets(config)
-    this.vacuum = config.apps.find((app) => app.type === 'vacuum')?.entities ?? {}
+    this.vacuum = config.controls.find((control) => control.type === 'vacuum')?.entities ?? {}
   }
 
   subscribeEntities(callback: (entities: HassEntities) => void) {

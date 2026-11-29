@@ -10,11 +10,11 @@ import { useKioskStore } from '@/stores/kiosk'
 // would otherwise need real hardware. Keyboard: E = first event, S = standby.
 const props = defineProps<{ mock: MockConnection }>()
 
-const { apps, events } = useConfigStore().home
+const { controls, events } = useConfigStore().home
 const kiosk = useKioskStore()
 const buttons = events.map((event) => ({
   event,
-  label: apps.find((app) => app.id === event.appId)?.name ?? event.appId,
+  label: controls.find((control) => control.id === event.controlId)?.name ?? event.controlId,
 }))
 
 function onKeydown(event: KeyboardEvent) {
