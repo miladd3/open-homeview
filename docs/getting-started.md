@@ -4,6 +4,8 @@ This guide walks through connecting Open HomeView to Home Assistant, writing you
 
 ## 1. Create a Home Assistant user and token
 
+> Using the [Home Assistant app](../open-homeview/DOCS.md)? Skip this step: it connects by itself, and creates `kiosk.yaml` for you in `/addon_configs/<id>_open_homeview/`.
+
 Use a dedicated **non-admin** Home Assistant user so the kiosk token can never change Home Assistant settings.
 
 1. In Home Assistant, go to **Settings → People → Users** and click **Add user**.

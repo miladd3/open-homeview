@@ -56,3 +56,24 @@ for (const button of document.querySelectorAll('[data-copy]'))
     }
     setTimeout(() => (button.textContent = 'Copy'), 1600)
   })
+
+// Install tabs: Home Assistant app or Docker. Arrow keys move between them.
+const tabs = [...document.querySelectorAll('[role="tab"]')]
+function selectTab(tab) {
+  for (const other of tabs) {
+    const selected = other === tab
+    other.setAttribute('aria-selected', String(selected))
+    other.tabIndex = selected ? 0 : -1
+    document.getElementById(other.getAttribute('aria-controls')).hidden = !selected
+  }
+}
+for (const tab of tabs) {
+  tab.addEventListener('click', () => selectTab(tab))
+  tab.addEventListener('keydown', (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+    if (!step) return
+    const next = tabs[(tabs.indexOf(tab) + step + tabs.length) % tabs.length]
+    selectTab(next)
+    next.focus()
+  })
+}
