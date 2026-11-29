@@ -2,13 +2,13 @@
 //
 // To add a face: make a folder next to these (`npm run new face <id>`) with an
 // index.ts that does `export default defineFace(...)`. The folder name is the
-// face id. It is found on its own, no list to update. Runtime packs are added to
-// the same list (src/addons.ts).
+// face id. It is found on its own, no list to update. Packs are added to
+// the same list (src/packs.ts).
 
 import type { Component } from 'vue'
 import type { z } from 'zod'
 
-import { lazy } from '@/apps'
+import { lazy } from '@/controls'
 import type { FaceSpec } from '@/kit/define'
 
 /** Every face: the folders next to this file, then the packs kiosk.yaml lists. */

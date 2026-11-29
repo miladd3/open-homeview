@@ -1,5 +1,5 @@
 // Typed shape of `kiosk.yaml`, which is fetched at startup. The YAML is the single
-// place to change when apps or HA entity IDs change; this file only
+// place to change when controls or HA entity IDs change; this file only
 // validates it and fills in defaults.
 //
 // The Zod schema below is the one definition of the file: it checks the YAML at
@@ -8,7 +8,13 @@
 
 import { z } from 'zod'
 
-import { type AppConfig, appTypeOf, appTypes, finishApp, widgetSizes } from '@/apps'
+import {
+  type ControlConfig,
+  controlTypeOf,
+  controlTypes,
+  finishControl,
+  widgetSizes,
+} from '@/controls'
 import { faceTypes } from '@/faces'
 import { themeTypes } from '@/themes'
 import { WIDGET_SIZES, type WidgetSize } from '@/kit/define'
@@ -24,17 +30,18 @@ import {
   optional,
   seconds,
   text,
+  unknownKey,
 } from './fields'
 
 export type { Gradient } from './fields'
 
 export type ColorPreset = { name: string; kelvin: number } | { name: string; rgb: Rgb }
 
-/** Something happening in Home Assistant that opens an app on its own (a ring opens the camera). */
+/** Something happening in Home Assistant that opens a control on its own (a ring opens the camera). */
 export interface EventConfig {
   entityId: string
-  /** The app to open. */
-  appId: string
+  /** The control to open. */
+  controlId: string
   /**
    * For any entity but `event.*`: fires when its state changes to this.
    * `event.*` entities fire on every change, so they leave it out.
@@ -46,9 +53,9 @@ export interface EventConfig {
   message?: string
 }
 
-/** One widget on the dashboard: an app (from `apps:` or written inline) at a size. */
+/** One widget on the dashboard: a control (from `controls:` or written inline) at a size. */
 export interface DashboardWidget {
-  app: AppConfig
+  control: ControlConfig
   size: WidgetSize
   /** The widget's own keys, e.g. `group` for a Lights widget. */
   settings: Record<string, unknown>
@@ -91,9 +98,9 @@ export interface HomeConfig {
   wallpaper?: Gradient
   theme: ThemeConfig
   weatherEntityId?: string
-  /** The apps in kiosk.yaml, then the ones written inline on the dashboard (hidden). */
-  apps: AppConfig[]
-  /** Pages of widgets. Generated from the apps when kiosk.yaml has no `dashboard:`. */
+  /** The controls in kiosk.yaml, then the ones written inline on the dashboard (hidden). */
+  controls: ControlConfig[]
+  /** Pages of widgets. Generated from the controls when kiosk.yaml has no `dashboard:`. */
   dashboard: DashboardWidget[][]
   /** What the on-screen editor may add: only things kiosk.yaml already has. */
   gallery: DashboardWidget[]
@@ -122,23 +129,23 @@ export class ConfigError extends Error {
 
 // ---- the file ----
 //
-// Built when this file loads, from every app type, face and theme, so runtime
+// Built when this file loads, from every control type, face and theme, so runtime
 // packs must be registered before (main.ts loads them first).
 
-/** One app in `apps:`, checked against the schema of its `type`. */
-const appSchema = z.discriminatedUnion(
+/** One control in `controls:`, checked against the schema of its `type`. */
+const controlSchema = z.discriminatedUnion(
   'type',
-  appTypes.map((definition) => definition.schema) as unknown as Parameters<
+  controlTypes.map((definition) => definition.schema) as unknown as Parameters<
     typeof z.discriminatedUnion
   >[1],
-) as unknown as z.ZodType<AppConfig>
+) as unknown as z.ZodType<ControlConfig>
 
 const event = object({
   entity: entity(
     undefined,
     'What to watch. An event.* entity (like a doorbell ring) fires every time it changes; any other entity needs `to`.',
   ),
-  open: text.meta({ description: 'ID of the app to open, e.g. a camera app.' }),
+  open: text.meta({ description: 'ID of the control to open, e.g. a camera control.' }),
   to: optional(z.union([text, z.number().transform(String)])).meta({
     description:
       "Fires when the entity's state changes to this, e.g. 'on'. Not for event.* entities.",
@@ -152,7 +159,7 @@ const event = object({
   }),
 }).transform((raw): EventConfig => ({
   entityId: raw.entity,
-  appId: raw.open,
+  controlId: raw.open,
   to: raw.to,
   eventTypes: raw.eventTypes,
   message: raw.message,
@@ -175,9 +182,9 @@ const dashboardEntry = z
   .union([
     text.meta({ description: 'A type with no keys, e.g. clock or weather.' }),
     z.looseObject({
-      app: optional(text).meta({ description: 'The ID of an app in `apps:`.' }),
+      control: optional(text).meta({ description: 'The ID of a control in `controls:`.' }),
       type: optional(text).meta({
-        description: `An app type written right here, with its keys. One of: ${appTypes.map((t) => t.type).join(', ')}.`,
+        description: `A control type written right here, with its keys. One of: ${controlTypes.map((t) => t.type).join(', ')}.`,
       }),
       size: optional(
         z.enum(WIDGET_SIZES, { error: `must be one of: ${WIDGET_SIZES.join(', ')}` }),
@@ -188,13 +195,13 @@ const dashboardEntry = z
     // An id puts it in kiosk.schema.json's $defs once, not inline in every face slot.
     id: 'dashboardEntry',
     description:
-      'A widget: `clock`, `{ app: <id> }` for an app in `apps:`, or `{ type: <type>, ... }` written inline.',
+      'A widget: `clock`, `{ control: <id> }` for a control in `controls:`, or `{ type: <type>, ... }` written inline.',
   })
 
-/** A dashboard entry as kiosk.yaml (or layout.yaml) writes it: `clock`, `{ app: tv }`, `{ type: …, … }`. */
+/** A dashboard entry as kiosk.yaml (or layout.yaml) writes it: `clock`, `{ control: tv }`, `{ type: …, … }`. */
 export type DashboardEntry =
   | string
-  | { app?: string; type?: string; size?: WidgetSize; [key: string]: unknown }
+  | { control?: string; type?: string; size?: WidgetSize; [key: string]: unknown }
 type Issue = { message: string; path: PropertyKey[] } & Partial<z.core.$ZodIssue>
 
 type Report = (issue: Issue) => void
@@ -204,70 +211,80 @@ const reportAll = (report: Report, issues: z.core.$ZodIssue[], at: PropertyKey[]
 
 /**
  * Turns a dashboard entry (on the dashboard or in a face slot) into a widget.
- * Inline entries become apps of their own, added to `inline`, with their path
+ * Inline entries become controls of their own, added to `inline`, with their path
  * as id. Problems go to `report`, with their path.
  */
 function entryResolver(
-  apps: AppConfig[],
+  controls: ControlConfig[],
   context: FinishContext,
-  inline: AppConfig[],
+  inline: ControlConfig[],
   report: Report,
 ) {
-  const appIds = apps.map((app) => app.id)
-  const typeNames = appTypes.map((t) => t.type)
+  const controlIds = controls.map((control) => control.id)
+  const typeNames = controlTypes.map((t) => t.type)
 
   return function resolve(entry: DashboardEntry, at: PropertyKey[]): DashboardWidget | undefined {
-    const { app: appId, type, size, ...rest } = typeof entry === 'string' ? { type: entry } : entry
-    let app: AppConfig | undefined
+    const {
+      control: controlId,
+      type,
+      size,
+      ...rest
+    } = typeof entry === 'string' ? { type: entry } : entry
+    let control: ControlConfig | undefined
     let isInline = false
     let settings: Record<string, unknown> = rest
-    if (appId !== undefined) {
-      if (type !== undefined) return void report({ path: at, message: 'has both `app` and `type`' })
-      app = apps.find((item) => item.id === appId)
-      if (!app)
+    if (controlId !== undefined) {
+      if (type !== undefined)
+        return void report({ path: at, message: 'has both `control` and `type`' })
+      control = controls.find((item) => item.id === controlId)
+      if (!control)
         return void report({
-          path: [...at, 'app'],
-          message: `"${appId}" is not an app ID.${didYouMean(appId, appIds)}`,
+          path: [...at, 'control'],
+          message: `"${controlId}" is not a control ID.${didYouMean(controlId, controlIds)}`,
         })
     } else {
-      if (type === undefined)
-        return void report({ path: at, message: 'needs `app` (an app ID) or `type`' })
-      const definition = appTypeOf(type)
+      if (type === undefined) {
+        if ('app' in rest) return void report({ path: at, message: unknownKey('app', ['control']) })
+        return void report({ path: at, message: 'needs `control` (a control ID) or `type`' })
+      }
+      const definition = controlTypeOf(type)
       if (!definition)
         return void report({
           path: typeof entry === 'string' ? at : [...at, 'type'],
           message: `must be one of: ${typeNames.join(', ')}.${didYouMean(type, typeNames)}`,
         })
-      // The widget's own keys (like a Lights widget's `group`) are not the app's.
+      // The widget's own keys (like a Lights widget's `group`) are not the control's.
       const widgetKeys = Object.keys(definition.widget?.settings ?? {})
       const own = Object.fromEntries(Object.entries(rest).filter(([k]) => !widgetKeys.includes(k)))
       settings = Object.fromEntries(Object.entries(rest).filter(([k]) => widgetKeys.includes(k)))
       const parsed = definition.inlineSchema.safeParse({ type, ...own }, { reportInput: true })
       if (!parsed.success) return void reportAll(report, parsed.error.issues, at)
-      app = finishApp({ ...parsed.data, id: at.join('/') }, context)
+      control = finishControl({ ...parsed.data, id: at.join('/') }, context)
       isInline = true
     }
 
-    const definition = appTypeOf(app.type)!
-    const sizes = widgetSizes(app)
+    const definition = controlTypeOf(control.type)!
+    const sizes = widgetSizes(control)
     if (size && !sizes.includes(size))
       report({
         path: [...at, 'size'],
-        message: `${app.type} widgets are ${sizes.join(' or ')}, not ${size}.${didYouMean(size, sizes)}`,
+        message: `${control.type} widgets are ${sizes.join(' or ')}, not ${size}.${didYouMean(size, sizes)}`,
       })
     const parsed = object(definition.widget?.settings ?? {}).safeParse(settings, {
       reportInput: true,
     })
     if (!parsed.success) return void reportAll(report, parsed.error.issues, at)
-    const problem = definition.widget?.check?.(app, parsed.data)
+    const problem = definition.widget?.check?.(control, parsed.data)
     if (problem) return void report({ path: at, message: problem })
-    if (isInline) inline.push(app)
+    if (isInline) inline.push(control)
     return {
-      app,
+      control,
       size: size ?? sizes[0]!,
       settings: parsed.data,
       entry:
-        typeof entry === 'string' ? entry : { ...(appId ? { app: appId } : { type }), ...rest },
+        typeof entry === 'string'
+          ? entry
+          : { ...(controlId ? { control: controlId } : { type }), ...rest },
     }
   }
 }
@@ -342,21 +359,21 @@ function resolveFace(
     const where = [...at, 'slots', name]
     const widget = resolve(slotEntry, where)
     if (!widget) continue
-    if (!appTypeOf(widget.app.type)!.widget?.complication) {
-      const fit = appTypes.filter((t) => t.widget?.complication).map((t) => t.type)
+    if (!controlTypeOf(widget.control.type)!.widget?.complication) {
+      const fit = controlTypes.filter((t) => t.widget?.complication).map((t) => t.type)
       report({
         path: where,
-        message: `${widget.app.type} can't sit on a face. These can: ${fit.join(', ')}.`,
+        message: `${widget.control.type} can't sit on a face. These can: ${fit.join(', ')}.`,
       })
       continue
     }
     const fits = spec.slots![name]!.sizes
     const asked = typeof slotEntry === 'string' ? undefined : slotEntry.size
-    const size = asked ?? fits.find((s) => widgetSizes(widget.app).includes(s))
+    const size = asked ?? fits.find((s) => widgetSizes(widget.control).includes(s))
     if (!size || !fits.includes(size)) {
       report({
         path: asked ? [...where, 'size'] : where,
-        message: `the ${name} slot of ${face} takes ${fits.join(' or ')}, and ${widget.app.type} widgets are ${widgetSizes(widget.app).join(' or ')}`,
+        message: `the ${name} slot of ${face} takes ${fits.join(' or ')}, and ${widget.control.type} widgets are ${widgetSizes(widget.control).join(' or ')}`,
       })
       continue
     }
@@ -365,54 +382,59 @@ function resolveFace(
   return { face, options, slots }
 }
 
-/** Without `dashboard:`: the clock, the weather, widget variants (Lights groups), then other apps. */
+/** Without `dashboard:`: the clock, the weather, widget variants (Lights groups), then other controls. */
 function generateDashboard(
-  apps: AppConfig[],
+  controls: ControlConfig[],
   context: FinishContext,
-  inline: AppConfig[],
+  inline: ControlConfig[],
   resolve: ReturnType<typeof entryResolver>,
 ): DashboardWidget[][] {
   const builtIn = (type: string) => {
-    const parsed = appTypeOf(type)!.inlineSchema.parse({ type })
-    const app = finishApp({ ...parsed, id: `dashboard/${type}` }, context)
-    inline.push(app)
-    return { app, size: widgetSizes(app)[0]!, settings: {}, entry: type }
+    const parsed = controlTypeOf(type)!.inlineSchema.parse({ type })
+    const control = finishControl({ ...parsed, id: `dashboard/${type}` }, context)
+    inline.push(control)
+    return { control, size: widgetSizes(control)[0]!, settings: {}, entry: type }
   }
-  const shown = apps.filter((app) => !app.hidden)
+  const shown = controls.filter((control) => !control.hidden)
   return [
     [
       builtIn('clock'),
       ...(context.weather ? [builtIn('weather')] : []),
-      ...shown.flatMap((app) =>
-        variantEntries(app).flatMap((entry) => resolve(entry, ['dashboard']) ?? []),
+      ...shown.flatMap((control) =>
+        variantEntries(control).flatMap((entry) => resolve(entry, ['dashboard']) ?? []),
       ),
       ...shown
-        .filter((app) => !variantEntries(app).length)
-        .map((app) => ({ app, size: widgetSizes(app)[0]!, settings: {}, entry: { app: app.id } })),
+        .filter((control) => !variantEntries(control).length)
+        .map((control) => ({
+          control,
+          size: widgetSizes(control)[0]!,
+          settings: {},
+          entry: { control: control.id },
+        })),
     ],
   ]
 }
 
-/** The dashboard entries of an app's widget variants, e.g. `{ app: lights, group: den }`. */
-function variantEntries(app: AppConfig): DashboardEntry[] {
-  const variants = appTypeOf(app.type)!.widget?.variants as
-    | ((app: AppConfig) => Record<string, unknown>[])
+/** The dashboard entries of a control's widget variants, e.g. `{ control: lights, group: den }`. */
+function variantEntries(control: ControlConfig): DashboardEntry[] {
+  const variants = controlTypeOf(control.type)!.widget?.variants as
+    | ((control: ControlConfig) => Record<string, unknown>[])
     | undefined
-  return (variants?.(app) ?? []).map((settings) => ({ app: app.id, ...settings }))
+  return (variants?.(control) ?? []).map((settings) => ({ control: control.id, ...settings }))
 }
 
 /**
- * What the on-screen editor's gallery offers: every app (and its widget variants),
+ * What the on-screen editor's gallery offers: every control (and its widget variants),
  * the types that need no keys (clock, weather when `weather:` is set) and a
  * widget for each ID in `entities:`. Nothing that isn't in kiosk.yaml already.
  */
 function buildGallery(
-  apps: AppConfig[],
+  controls: ControlConfig[],
   entityIds: string[],
   resolverWith: (report: Report) => ReturnType<typeof entryResolver>,
   report: Report,
 ): DashboardWidget[] {
-  const widgetOnly = appTypes.filter((t) => !t.screen).map((t) => t.type)
+  const widgetOnly = controlTypes.filter((t) => !t.screen).map((t) => t.type)
   const gallery: DashboardWidget[] = []
   // A candidate that doesn't resolve (weather without `weather:`) is left out.
   const offer = (entry: DashboardEntry) => {
@@ -422,9 +444,9 @@ function buildGallery(
     return Boolean(widget && !failed)
   }
   widgetOnly.forEach(offer)
-  for (const app of apps) {
-    offer({ app: app.id })
-    variantEntries(app).forEach(offer)
+  for (const control of controls) {
+    offer({ control: control.id })
+    variantEntries(control).forEach(offer)
   }
   entityIds.forEach((id, i) => {
     if (widgetOnly.some((type) => offer({ type, entity: id }))) return
@@ -482,27 +504,27 @@ export const kioskYamlSchema = object({
   }),
   theme: theme.prefault('glass'),
   weather: optional(entity('weather')),
-  apps: list(appSchema).meta({
-    description: 'Your apps. Each has a widget, a full-screen view, or both.',
+  controls: list(controlSchema).meta({
+    description: 'Your controls. Each has a widget, a full-screen view, or both.',
   }),
   dashboard: optional(
     z.array(z.array(dashboardEntry).min(1, 'needs at least one widget')).min(1, 'needs a page'),
   ).meta({
     description:
-      'Pages of widgets on the Home screen, in order. Leave out for one made from your apps.',
+      'Pages of widgets on the Home screen, in order. Leave out for one made from your controls.',
   }),
   events: list(event).meta({
     description:
-      'Things in Home Assistant that open an app on their own, e.g. a ring opens the camera.',
+      'Things in Home Assistant that open a control on their own, e.g. a ring opens the camera.',
   }),
   colors: optional(z.array(colorPreset)).meta({ description: 'Color swatches for lights.' }),
   entities: list(entity()).meta({
     description:
       "More entities the on-screen editor's gallery may offer as widgets (lights, scenes, sensors…).",
   }),
-  addons: list(text).meta({
+  packs: list(text).meta({
     description:
-      'Runtime packs to load: folder names in /config/addons/ (an app type, face or theme each).',
+      'Packs to load: folder names in /config/packs/ (a control type, face or theme each).',
   }),
   editPin: optional(z.union([text, z.number()])).meta({
     description:
@@ -528,22 +550,22 @@ export const kioskYamlSchema = object({
 })
   .superRefine((raw, ctx) => {
     const seen = new Set<string>()
-    raw.apps.forEach((item, i) => {
+    raw.controls.forEach((item, i) => {
       if (seen.has(item.id))
         ctx.addIssue({
           code: 'custom',
-          path: ['apps', i, 'id'],
+          path: ['controls', i, 'id'],
           message: `"${item.id}" is used twice`,
         })
       seen.add(item.id)
     })
-    const appIds = raw.apps.map((item) => item.id)
+    const controlIds = raw.controls.map((item) => item.id)
     raw.events.forEach((item, i) => {
-      if (!appIds.includes(item.appId))
+      if (!controlIds.includes(item.controlId))
         ctx.addIssue({
           code: 'custom',
           path: ['events', i, 'open'],
-          message: `"${item.appId}" is not an app ID.${didYouMean(item.appId, appIds)}`,
+          message: `"${item.controlId}" is not a control ID.${didYouMean(item.controlId, controlIds)}`,
         })
       const isEvent = item.entityId.startsWith('event.')
       if (isEvent && item.to !== undefined)
@@ -568,36 +590,36 @@ export const kioskYamlSchema = object({
   })
   .transform((raw, ctx): HomeConfig => {
     const context: FinishContext = { colors: raw.colors ?? DEFAULT_COLORS, weather: raw.weather }
-    const apps = raw.apps.map((item) => finishApp(item, context))
-    const inline: AppConfig[] = []
+    const controls = raw.controls.map((item) => finishControl(item, context))
+    const inline: ControlConfig[] = []
     const report: Report = (issue) =>
       ctx.addIssue({ code: 'custom', ...issue } as z.core.$ZodRawIssue)
-    const resolverWith = (r: Report) => entryResolver(apps, context, inline, r)
+    const resolverWith = (r: Report) => entryResolver(controls, context, inline, r)
     const resolve = resolverWith(report)
     const dashboard = raw.dashboard
       ? raw.dashboard.map((page, p) =>
           page.flatMap((entry, i) => resolve(entry, ['dashboard', p, i]) ?? []),
         )
-      : generateDashboard(apps, context, inline, resolve)
+      : generateDashboard(controls, context, inline, resolve)
     const { standby } = raw
     const faces = standby.faces ?? [
       raw.weather ? { face: 'big-clock', slots: { bottom: 'weather' } } : 'big-clock',
     ]
     const face = (entry: FaceInput | string, at: PropertyKey[]) =>
       resolveFace(entry, ['standby', ...at], resolve, report)!
-    // Before `apps`, which takes the inline apps of the slots too.
+    // Before `controls`, which takes the inline controls of the slots too.
     const standbyConfig: StandbyConfig = {
       afterMs: standby.afterSeconds * 1000,
       faces: faces.map((entry, i) => face(entry, ['faces', i])),
       night: { hours: standby.night.hours, face: face(standby.night.face, ['night', 'face']) },
     }
-    // Before `apps`, which takes the gallery's inline apps too.
-    const gallery = buildGallery(apps, raw.entities, resolverWith, report)
+    // Before `controls`, which takes the gallery's inline controls too.
+    const gallery = buildGallery(controls, raw.entities, resolverWith, report)
     return {
       wallpaper: raw.wallpaper,
       theme: raw.theme,
       weatherEntityId: raw.weather,
-      apps: [...apps, ...inline],
+      controls: [...controls, ...inline],
       dashboard,
       gallery,
       events: raw.events,
@@ -624,7 +646,7 @@ const TYPE_NAMES: Record<string, string> = {
 function issueText(issue: z.core.$ZodIssue, base: readonly PropertyKey[] = []): string[] {
   const path = [...base, ...issue.path]
   const at = formatPath(path)
-  // Unknown-key messages start with `.key`, so they read `apps[0].nmae is not…`.
+  // Unknown-key messages start with `.key`, so they read `controls[0].nmae is not…`.
   const say = (message: string) =>
     message.startsWith('.')
       ? at
@@ -634,7 +656,7 @@ function issueText(issue: z.core.$ZodIssue, base: readonly PropertyKey[] = []): 
 
   switch (issue.code) {
     case 'invalid_union': {
-      // A bad app `type` or face.
+      // A bad control `type` or face.
       const noMatch = issue as unknown as {
         note?: string
         options?: string[]
@@ -672,7 +694,7 @@ function issueText(issue: z.core.$ZodIssue, base: readonly PropertyKey[] = []): 
   }
 }
 
-/** Human-readable problems in a config, each naming its key, e.g. `apps[1].groups[0] …`. */
+/** Human-readable problems in a config, each naming its key, e.g. `controls[1].groups[0] …`. */
 export function configProblems(error: z.ZodError): string[] {
   return error.issues.flatMap((issue) => issueText(issue))
 }

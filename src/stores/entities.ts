@@ -48,7 +48,7 @@ export const useEntitiesStore = defineStore('entities', () => {
   let unsubscribe: (() => void)[] = []
 
   // Takes the connection from outside (main.ts, tests), so this store doesn't
-  // import the config or the app types: they import it, through the kit.
+  // import the config or the control types: they import it, through the kit.
   function connect(conn: HaConnection) {
     disconnect()
     connection = conn

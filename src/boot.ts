@@ -11,17 +11,17 @@ import ConfigErrorView from './views/ConfigErrorView.vue'
 const CONFIG_RETRY_SECONDS = 30
 
 /** Loads kiosk.yaml and mounts the kiosk, or the error screen when kiosk.yaml is broken. */
-export async function boot(addonWarnings: string[]) {
+export async function boot(packWarnings: string[]) {
   const pinia = createPinia()
   const config = useConfigStore(pinia)
-  config.addonWarnings = addonWarnings
+  config.packWarnings = packWarnings
 
   try {
     await config.load()
   } catch (error) {
     console.error(error)
     // A skipped pack often explains the error (its type is "not one of" the types).
-    const message = [error instanceof Error ? error.message : String(error), ...addonWarnings]
+    const message = [error instanceof Error ? error.message : String(error), ...packWarnings]
     createApp(ConfigErrorView, {
       message: message.join('\n'),
       retrySeconds: CONFIG_RETRY_SECONDS,

@@ -11,11 +11,11 @@ import { createKioskRoutes, layoutProblem } from '../kiosk.ts'
 const KIOSK = `# my kiosk
 editPin: '0123'
 weather: weather.home
-apps:
+controls:
   - { id: tv, type: tv, name: TV, player: media_player.tv }
 dashboard:
   - [clock, { type: lock, entity: lock.front }]
-addons: [cover, broken, missing, ../etc]
+packs: [cover, broken, missing, ../etc]
 `
 
 let server: Server
@@ -64,13 +64,13 @@ describe('kiosk routes', () => {
   it('saves, serves and deletes layout.yaml', async () => {
     expect((await fetch(`${base}/config/layout.yaml`)).status).toBe(404)
     const dashboard = [
-      [{ app: 'tv', size: '2x1' }, 'clock'],
+      [{ control: 'tv', size: '2x1' }, 'clock'],
       [{ type: 'lock', entity: 'lock.front' }],
     ]
     expect((await put({ dashboard })).status).toBe(204)
     const saved = await fetch(`${base}/config/layout.yaml`)
     expect(saved.headers.get('cache-control')).toBe('no-store')
-    expect(await saved.text()).toContain('app: tv')
+    expect(await saved.text()).toContain('control: tv')
     expect(await readFile(join(dir, 'layout.yaml'), 'utf8')).toContain('size: 2x1')
 
     const del = (pin?: string) =>
@@ -91,7 +91,9 @@ describe('kiosk routes', () => {
       return response.text()
     }
     expect(await rejected({ dashboard: [['clock']], theme: 'glass' })).toMatch(/only `dashboard`/)
-    expect(await rejected({ dashboard: [[{ app: 'vacuum' }]] })).toMatch(/"vacuum" is not an app/)
+    expect(await rejected({ dashboard: [[{ control: 'vacuum' }]] })).toMatch(
+      /"vacuum" is not a control/,
+    )
     expect(await rejected({ dashboard: [[{ type: 'lock', entity: 'lock.back' }]] })).toMatch(
       /lock\.back is not in kiosk\.yaml/,
     )
@@ -104,43 +106,49 @@ describe('kiosk routes', () => {
   })
 })
 
-describe('addon routes', () => {
+describe('pack routes', () => {
   beforeEach(async () => {
     for (const name of ['cover', 'broken', 'unlisted']) {
-      await mkdir(join(dir, 'addons', name, 'chunks'), { recursive: true })
-      await writeFile(join(dir, 'addons', name, 'index.js'), 'export default {}')
+      await mkdir(join(dir, 'packs', name, 'chunks'), { recursive: true })
+      await writeFile(join(dir, 'packs', name, 'index.js'), 'export default {}')
     }
-    const manifest = { name: 'renamed', kind: 'app', version: '1.0.0', kit: 1, files: ['index.js'] }
-    await writeFile(join(dir, 'addons/cover/addon.json'), JSON.stringify(manifest))
-    await writeFile(join(dir, 'addons/unlisted/addon.json'), JSON.stringify(manifest))
-    await writeFile(join(dir, 'addons/broken/addon.json'), '{ nope')
-    await writeFile(join(dir, 'addons/cover/chunks/Panel.js'), 'export default 1')
+    const manifest = {
+      name: 'renamed',
+      kind: 'control',
+      version: '1.0.0',
+      kit: 2,
+      files: ['index.js'],
+    }
+    await writeFile(join(dir, 'packs/cover/pack.json'), JSON.stringify(manifest))
+    await writeFile(join(dir, 'packs/unlisted/pack.json'), JSON.stringify(manifest))
+    await writeFile(join(dir, 'packs/broken/pack.json'), '{ nope')
+    await writeFile(join(dir, 'packs/cover/chunks/Screen.js'), 'export default 1')
     await writeFile(join(dir, 'secret.txt'), 'outside')
   })
 
-  it('lists the addon.json of every pack in `addons:`, named by its folder', async () => {
-    const response = await fetch(`${base}/kiosk/addons`)
+  it('lists the pack.json of every pack in `packs:`, named by its folder', async () => {
+    const response = await fetch(`${base}/kiosk/packs`)
     expect(response.headers.get('cache-control')).toBe('no-store')
     expect(await response.json()).toEqual([
-      { name: 'cover', kind: 'app', version: '1.0.0', kit: 1, files: ['index.js'] },
-      { name: 'broken', error: '/config/addons/broken/addon.json is missing or broken' },
-      { name: 'missing', error: '/config/addons/missing/addon.json is missing or broken' },
+      { name: 'cover', kind: 'control', version: '1.0.0', kit: 2, files: ['index.js'] },
+      { name: 'broken', error: '/config/packs/broken/pack.json is missing or broken' },
+      { name: 'missing', error: '/config/packs/missing/pack.json is missing or broken' },
       { name: '../etc', error: 'is not a folder name (a-z, 0-9 and -)' },
     ])
   })
 
   it('serves the files of listed packs only, never outside their folder', async () => {
-    const index = await fetch(`${base}/addons/cover/index.js`)
+    const index = await fetch(`${base}/packs/cover/index.js`)
     expect(index.headers.get('content-type')).toContain('text/javascript')
     expect(await index.text()).toBe('export default {}')
-    expect(await (await fetch(`${base}/addons/cover/chunks/Panel.js`)).text()).toBe(
+    expect(await (await fetch(`${base}/packs/cover/chunks/Screen.js`)).text()).toBe(
       'export default 1',
     )
     const paths = [
-      '/addons/unlisted/index.js',
-      '/addons/cover/missing.js',
-      '/addons/cover/..%2f..%2fsecret.txt',
-      '/addons/..%2fsecret.txt',
+      '/packs/unlisted/index.js',
+      '/packs/cover/missing.js',
+      '/packs/cover/..%2f..%2fsecret.txt',
+      '/packs/..%2fsecret.txt',
     ]
     const statuses = await Promise.all(paths.map(async (path) => (await fetch(base + path)).status))
     expect(statuses).toEqual([404, 404, 404, 404])
@@ -149,7 +157,7 @@ describe('addon routes', () => {
 
 describe('layoutProblem', () => {
   it('allows entities from anywhere in kiosk.yaml', () => {
-    const kiosk = { apps: [{ id: 'tv' }], entities: ['light.kitchen'] }
+    const kiosk = { controls: [{ id: 'tv' }], entities: ['light.kitchen'] }
     expect(
       layoutProblem({ dashboard: [[{ type: 'light', entity: 'light.kitchen' }]] }, kiosk),
     ).toBe(undefined)

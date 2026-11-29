@@ -10,7 +10,7 @@ describe('entityIdsIn', () => {
   it('finds entity IDs anywhere in the config and ignores other strings', () => {
     const ids = entityIdsIn({
       wallpaper: ['#000', '#fff'],
-      apps: [
+      controls: [
         { groups: [{ name: 'Bed Room', icon: 'shield-check', lights: ['light.bedroom'] }] },
         { entities: { sensors: ['sensor.speed'] } },
       ],

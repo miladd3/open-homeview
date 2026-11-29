@@ -6,7 +6,7 @@ An Apple Home style wall dashboard for [Home Assistant](https://www.home-assista
 
 **[Try the live demo →](https://miladd3.github.io/open-homeview/)** It runs in your browser against a fake Home Assistant, so you can tap everything.
 
-- **One container, one YAML file.** Rooms, scenes, apps, and entity IDs all live in `kiosk.yaml`. Edit it and the screen reloads by itself.
+- **One container, one YAML file.** Rooms, scenes, controls, and entity IDs all live in `kiosk.yaml`. Edit it and the screen reloads by itself.
 - **Your Home Assistant token never reaches the browser.** The container keeps the token and only lets the screen see and control the entities listed in `kiosk.yaml`.
 - **Fast on a Raspberry Pi.** Taps update right away, and every theme ships a `lite` mode without blur effects for weak GPUs.
 
@@ -65,10 +65,10 @@ Need a token or your first `kiosk.yaml`? Follow [Getting started](docs/getting-s
 
 - [Getting started](docs/getting-started.md) — create an HA token, find entity IDs, write a minimal `kiosk.yaml`, edit on the screen, and put a reverse proxy in front.
 - [Configuration](docs/configuration.md) — full `kiosk.yaml` reference, screens, editor autocomplete, and how the HA proxy works.
-- [Runtime packs](docs/configuration.md#runtime-packs) — add extra app types, faces, or themes without rebuilding.
+- [Packs](docs/configuration.md#packs) — add extra control types, faces, or themes without rebuilding.
 - [Raspberry Pi kiosk guide](docs/raspberry-pi-kiosk.md) — set up a Pi and touch display as a wall screen.
-- [Gallery](docs/gallery.md) — every built-in app type, face, and theme.
-- [Contributing](CONTRIBUTING.md) — local development, repo structure, and writing your own app types, faces, or themes.
+- [Gallery](docs/gallery.md) — every built-in control type, face, and theme.
+- [Contributing](CONTRIBUTING.md) — local development, repo structure, and writing your own control types, faces, or themes.
 
 ## License
 

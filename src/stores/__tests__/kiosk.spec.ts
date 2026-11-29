@@ -6,23 +6,23 @@ import { useKioskStore } from '../kiosk'
 describe('kiosk store', () => {
   beforeEach(() => setActivePinia(createPinia()))
 
-  it('opens an app with the part to focus, and forgets it on close', () => {
+  it('opens a control with the part to focus, and forgets it on close', () => {
     const kiosk = useKioskStore()
-    kiosk.openApp('lights', { focus: 'bedroom' })
-    expect(kiosk.activeAppId).toBe('lights')
+    kiosk.openControl('lights', { focus: 'bedroom' })
+    expect(kiosk.activeControlId).toBe('lights')
     expect(kiosk.focus).toBe('bedroom')
 
-    kiosk.openApp('vacuum')
+    kiosk.openControl('vacuum')
     expect(kiosk.focus).toBeUndefined()
-    kiosk.closeApp()
-    expect(kiosk.activeAppId).toBeNull()
+    kiosk.closeControl()
+    expect(kiosk.activeControlId).toBeNull()
   })
 
-  it('closes the app when standby starts', () => {
+  it('closes the control when standby starts', () => {
     const kiosk = useKioskStore()
-    kiosk.openApp('tv')
+    kiosk.openControl('tv')
     kiosk.sleep()
-    expect(kiosk.activeAppId).toBeNull()
+    expect(kiosk.activeControlId).toBeNull()
     expect(kiosk.standby).toBe(true)
   })
 })

@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { testConfig, vacuumApp } from '@/__tests__/testConfig'
+import { testConfig, vacuumControl } from '@/__tests__/testConfig'
 import type { HassEntities } from '@/ha/types'
 import { MockConnection } from '../MockConnection'
 
-const vacuum = vacuumApp.entities
+const vacuum = vacuumControl.entities
 const ringEvent = testConfig.events[0]!
 
 describe('MockConnection', () => {
@@ -81,7 +81,7 @@ describe('MockConnection', () => {
   })
 
   it('fires a state event by changing to its state', () => {
-    const motion = { entityId: 'binary_sensor.x', appId: 'a', to: 'on', eventTypes: [] }
+    const motion = { entityId: 'binary_sensor.x', controlId: 'a', to: 'on', eventTypes: [] }
     const conn = new MockConnection({ ...testConfig, events: [motion] }, 0)
     conn.subscribeEntities((next) => (latest = next))
     expect(latest['binary_sensor.x']?.state).toBe('off')

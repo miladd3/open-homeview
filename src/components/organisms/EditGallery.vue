@@ -1,29 +1,29 @@
 <script setup lang="ts">
 import type { DashboardWidget } from '@/config/home'
-import { AppSheet } from '@/kit'
+import { ControlScreen } from '@/kit'
 import { useConfigStore } from '@/stores/config'
 import WidgetCell from './WidgetCell.vue'
 
-// The editor's ＋: every widget kiosk.yaml allows (its apps, Lights groups, the
+// The editor's ＋: every widget kiosk.yaml allows (its controls, Lights groups, the
 // clock and weather, and its `entities:`), shown live. A tap adds one.
 const emit = defineEmits<{ close: []; add: [widget: DashboardWidget] }>()
 const gallery = useConfigStore().home.gallery
 </script>
 
 <template>
-  <AppSheet
+  <ControlScreen
     class="edit-gallery"
-    :app="{ name: 'Add a widget', icon: 'plus' }"
+    :control="{ name: 'Add a widget', icon: 'plus' }"
     :status="`${gallery.length} to choose from`"
     @close="emit('close')"
   >
     <div class="grid">
       <button
         v-for="widget in gallery"
-        :key="widget.app.id"
+        :key="widget.control.id"
         class="choice"
         type="button"
-        :aria-label="`Add ${widget.app.name}`"
+        :aria-label="`Add ${widget.control.name}`"
         :style="{
           gridColumn: `span ${widget.size.split('x')[0]}`,
           gridRow: `span ${widget.size.split('x')[1]}`,
@@ -33,7 +33,7 @@ const gallery = useConfigStore().home.gallery
         <WidgetCell class="preview" :widget="widget" />
       </button>
     </div>
-  </AppSheet>
+  </ControlScreen>
 </template>
 
 <style scoped lang="scss">

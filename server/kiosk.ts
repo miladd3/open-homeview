@@ -1,5 +1,5 @@
 // The kiosk's own routes, next to the HA proxy: kiosk.yaml, the on-screen
-// editor's layout.yaml and runtime packs. Used by the production server (app.ts)
+// editor's layout.yaml and packs. Used by the production server (app.ts)
 // and by `npm run dev` (vite.config.ts), so both behave the same.
 //
 //   GET    /config/kiosk.yaml   the config, without `editPin`
@@ -7,8 +7,8 @@
 //   POST   /kiosk/pin           checks X-Edit-Pin
 //   PUT    /kiosk/layout        saves { dashboard } as layout.yaml
 //   DELETE /kiosk/layout        removes layout.yaml (back to kiosk.yaml's dashboard)
-//   GET    /kiosk/addons        the addon.json of each pack in kiosk.yaml's `addons:`
-//   GET    /addons/<name>/…     a listed pack's files, from /config/addons/<name>/
+//   GET    /kiosk/packs        the pack.json of each pack in kiosk.yaml's `packs:`
+//   GET    /packs/<name>/…     a listed pack's files, from /config/packs/<name>/
 //
 // The server never runs pack code: it only serves the files.
 
@@ -26,7 +26,7 @@ const EXAMPLE_HEADER = 'x-kiosk-config'
 /** The edit PIN, sent by the page; on /config/kiosk.yaml, `set` when kiosk.yaml has one. */
 const PIN_HEADER = 'x-kiosk-edit-pin'
 
-const ADDON_NAME = /^[a-z0-9][a-z0-9-]*$/
+const PACK_NAME = /^[a-z0-9][a-z0-9-]*$/
 const MAX_TRIES = 5
 const LOCKOUT_MS = 60_000
 const MAX_BODY_BYTES = 100_000
@@ -58,7 +58,7 @@ const isObject = (value: unknown): value is Json =>
 
 /**
  * Why a layout can't be saved, or undefined if it can. A layout must never widen
- * what the kiosk reaches: only `dashboard`, only apps from kiosk.yaml, and only
+ * what the kiosk reaches: only `dashboard`, only controls from kiosk.yaml, and only
  * entity IDs that are already in kiosk.yaml. The browser checks the rest.
  */
 export function layoutProblem(layout: unknown, kiosk: unknown): string | undefined {
@@ -68,11 +68,13 @@ export function layoutProblem(layout: unknown, kiosk: unknown): string | undefin
   if (!Array.isArray(dashboard) || !dashboard.length) return '`dashboard` must be a list of pages'
   if (dashboard.some((page) => !Array.isArray(page) || !page.length))
     return 'Each page must be a list of widgets'
-  const apps = isObject(kiosk) && Array.isArray(kiosk.apps) ? kiosk.apps : []
-  const appIds = new Set(apps.map((app) => (isObject(app) ? app.id : undefined)))
+  const controls = isObject(kiosk) && Array.isArray(kiosk.controls) ? kiosk.controls : []
+  const controlIds = new Set(
+    controls.map((control) => (isObject(control) ? control.id : undefined)),
+  )
   for (const entry of dashboard.flat()) {
-    if (isObject(entry) && 'app' in entry && !appIds.has(entry.app))
-      return `"${String(entry.app)}" is not an app in kiosk.yaml`
+    if (isObject(entry) && 'control' in entry && !controlIds.has(entry.control))
+      return `"${String(entry.control)}" is not a control in kiosk.yaml`
   }
   const allowed = entityIdsIn(kiosk)
   const added = [...entityIdsIn(dashboard)].find((id) => !allowed.has(id))
@@ -94,7 +96,7 @@ const digest = (text: string) => createHash('sha256').update(text).digest()
 
 export function createKioskRoutes({ configPath, fallbackConfigPath }: KioskRoutesOptions) {
   const layoutPath = join(dirname(configPath), 'layout.yaml')
-  const addonsDir = join(dirname(configPath), 'addons')
+  const packsDir = join(dirname(configPath), 'packs')
   let failures = 0
   let lockedUntil = 0
 
@@ -110,23 +112,23 @@ export function createKioskRoutes({ configPath, fallbackConfigPath }: KioskRoute
     return parse((await readConfig(configPath, fallbackConfigPath)).text)
   }
 
-  /** The names in kiosk.yaml's `addons:`. */
-  async function listedAddons(): Promise<string[]> {
+  /** The names in kiosk.yaml's `packs:`. */
+  async function listedPacks(): Promise<string[]> {
     const kiosk = await readKiosk()
-    const names = isObject(kiosk) && Array.isArray(kiosk.addons) ? kiosk.addons : []
+    const names = isObject(kiosk) && Array.isArray(kiosk.packs) ? kiosk.packs : []
     return names.map(String)
   }
 
-  async function serveAddonList(res: ServerResponse) {
+  async function servePackList(res: ServerResponse) {
     const manifests = await Promise.all(
-      (await listedAddons()).map(async (name) => {
-        if (!ADDON_NAME.test(name)) return { name, error: 'is not a folder name (a-z, 0-9 and -)' }
+      (await listedPacks()).map(async (name) => {
+        if (!PACK_NAME.test(name)) return { name, error: 'is not a folder name (a-z, 0-9 and -)' }
         try {
-          const manifest = JSON.parse(await readFile(join(addonsDir, name, 'addon.json'), 'utf8'))
-          // The folder name is the pack's name, whatever addon.json says.
+          const manifest = JSON.parse(await readFile(join(packsDir, name, 'pack.json'), 'utf8'))
+          // The folder name is the pack's name, whatever pack.json says.
           return { ...manifest, name }
         } catch {
-          return { name, error: `/config/addons/${name}/addon.json is missing or broken` }
+          return { name, error: `/config/packs/${name}/pack.json is missing or broken` }
         }
       }),
     )
@@ -134,10 +136,10 @@ export function createKioskRoutes({ configPath, fallbackConfigPath }: KioskRoute
     res.end(JSON.stringify(manifests))
   }
 
-  async function serveAddonFile(res: ServerResponse, pathname: string) {
-    const [name = '', ...path] = pathname.slice('/addons/'.length).split('/')
-    if (!ADDON_NAME.test(name) || !(await listedAddons()).includes(name)) return send(res, 404)
-    const folder = join(addonsDir, name) + sep
+  async function servePackFile(res: ServerResponse, pathname: string) {
+    const [name = '', ...path] = pathname.slice('/packs/'.length).split('/')
+    if (!PACK_NAME.test(name) || !(await listedPacks()).includes(name)) return send(res, 404)
+    const folder = join(packsDir, name) + sep
     // Never anything outside the pack's folder (`..` in the path).
     const file = normalize(join(folder, decodeURIComponent(path.join('/'))))
     const body = file.startsWith(folder) ? await readFile(file).catch(() => undefined) : undefined
@@ -213,8 +215,8 @@ export function createKioskRoutes({ configPath, fallbackConfigPath }: KioskRoute
     const pathname = new URL(req.url ?? '/', 'http://kiosk').pathname
     const route = `${req.method} ${pathname}`
     try {
-      if (req.method === 'GET' && pathname.startsWith('/addons/')) {
-        await serveAddonFile(res, pathname)
+      if (req.method === 'GET' && pathname.startsWith('/packs/')) {
+        await servePackFile(res, pathname)
         return true
       }
       switch (route) {
@@ -224,8 +226,8 @@ export function createKioskRoutes({ configPath, fallbackConfigPath }: KioskRoute
         case 'GET /config/layout.yaml':
           await serveLayout(res)
           return true
-        case 'GET /kiosk/addons':
-          await serveAddonList(res)
+        case 'GET /kiosk/packs':
+          await servePackList(res)
           return true
         case 'POST /kiosk/pin':
           if (pinOk(req, res, await readKiosk())) send(res, 204)

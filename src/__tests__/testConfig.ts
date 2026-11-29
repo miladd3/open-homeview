@@ -1,13 +1,15 @@
 import source from '../../kiosk.example.yaml?raw'
 
-import { appTypes, type VacuumApp } from '@/apps'
+import { controlTypes, type VacuumControl } from '@/controls'
 import { parseConfigSource } from '@/config/load'
 import { faceTypes } from '@/faces'
 
 /** The example config, so tests also prove the shipped example is valid. */
 export const testConfig = parseConfigSource(source).home
 
-export const vacuumApp = testConfig.apps.find((app): app is VacuumApp => app.type === 'vacuum')!
+export const vacuumControl = testConfig.controls.find(
+  (control): control is VacuumControl => control.type === 'vacuum',
+)!
 
 /**
  * Loads every type's lazy screen, widget and quick control (and the default
@@ -16,6 +18,6 @@ export const vacuumApp = testConfig.apps.find((app): app is VacuumApp => app.typ
 export const loadAllParts = () =>
   Promise.all([
     import('@/components/organisms/DefaultWidget.vue'),
-    ...appTypes.flatMap((t) => [t.screen?.(), t.widget?.widgetScreen(), t.widget?.quick?.()]),
+    ...controlTypes.flatMap((t) => [t.screen?.(), t.widget?.widgetScreen(), t.widget?.quick?.()]),
     ...faceTypes.map((face) => face.screen()),
   ])

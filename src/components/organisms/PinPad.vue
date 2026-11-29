@@ -3,7 +3,7 @@ import { Delete } from '@lucide/vue'
 import { ref } from 'vue'
 
 import { checkPin } from '@/config/layout'
-import { AppSheet } from '@/kit'
+import { ControlScreen } from '@/kit'
 
 // Asks for kiosk.yaml's `editPin` before edit mode. The server checks it (the
 // page never sees the PIN) and emits `unlock` with it, for the save.
@@ -35,9 +35,9 @@ async function submit() {
 </script>
 
 <template>
-  <AppSheet
+  <ControlScreen
     class="pin-pad"
-    :app="{ name: 'Edit the dashboard', icon: 'lock' }"
+    :control="{ name: 'Edit the dashboard', icon: 'lock' }"
     status="Enter the PIN"
     @close="emit('close')"
   >
@@ -66,7 +66,7 @@ async function submit() {
         </button>
       </div>
     </div>
-  </AppSheet>
+  </ControlScreen>
 </template>
 
 <style scoped lang="scss">

@@ -63,7 +63,7 @@ describe('themes', () => {
       })
       expect(root.dataset).toMatchObject({ theme: name, graphics })
       expect(wrapper.findAll('.kit-widget').length).toBeGreaterThan(3)
-      useKioskStore().openApp('lights')
+      useKioskStore().openControl('lights')
       await flushPromises()
       expect(wrapper.find('.kit-sheet').exists()).toBe(true)
       useKioskStore().sleep()

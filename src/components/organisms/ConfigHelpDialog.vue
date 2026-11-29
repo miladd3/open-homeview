@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AppSheet } from '@/kit'
+import { ControlScreen } from '@/kit'
 
 // Explains what to fix in kiosk.yaml: still on the example, entity IDs that
 // Home Assistant doesn't know, or problems the kiosk worked around (warnings).
@@ -8,9 +8,9 @@ const emit = defineEmits<{ close: [] }>()
 </script>
 
 <template>
-  <AppSheet
+  <ControlScreen
     class="config-help-dialog"
-    :app="{ name: 'kiosk.yaml', icon: 'file-cog' }"
+    :control="{ name: 'kiosk.yaml', icon: 'file-cog' }"
     :status="isExample ? 'Showing the example' : 'Things to check'"
     @close="emit('close')"
   >
@@ -36,7 +36,7 @@ const emit = defineEmits<{ close: [] }>()
         <li v-for="id in missing" :key="id" class="id">{{ id }}</li>
       </ul>
     </section>
-  </AppSheet>
+  </ControlScreen>
 </template>
 
 <style scoped lang="scss">
