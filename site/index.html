@@ -6,14 +6,14 @@
     <title>Open HomeView</title>
     <meta
       name="description"
-      content="An open source wall dashboard for Home Assistant, built for a 7-inch touch screen. One container, one YAML file, and your token never reaches the browser. Try the live demo."
+      content="An open source wall dashboard for Home Assistant, for any tablet or wall screen. Install it as a Home Assistant app or a Docker container. One YAML file, and your token never reaches the browser. Try the live demo."
     />
     <meta name="theme-color" content="#ffffff" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Open HomeView: a wall dashboard for Home Assistant" />
     <meta
       property="og:description"
-      content="A touch dashboard for a Raspberry Pi wall screen. Open source, one YAML file, live demo in your browser."
+      content="A touch dashboard for any tablet or wall screen. A Home Assistant app or a Docker container, one YAML file, live demo in your browser."
     />
     <meta property="og:url" content="https://miladd3.github.io/open-homeview/" />
     <meta
@@ -63,8 +63,9 @@
       <section class="hero">
         <h1>Your smart home, on the wall.</h1>
         <p class="lede">
-          Open HomeView turns a 7-inch touch screen by the door into a dashboard for Home Assistant.
-          One Docker container, one YAML file, and your token never reaches the browser.
+          Open HomeView turns any tablet or wall screen into a dashboard for Home Assistant. Install
+          it as a Home Assistant app or a Docker container. One YAML file, and your token never
+          reaches the browser.
         </p>
         <div class="actions">
           <a class="button" href="#demo">Try the live demo</a>
@@ -72,7 +73,9 @@
             >View on GitHub</a
           >
         </div>
-        <p class="meta">Free and open source (MIT) · Docker images for amd64 and arm64</p>
+        <p class="meta">
+          Free and open source (MIT) · Home Assistant app and Docker images for amd64 and arm64
+        </p>
       </section>
 
       <!-- The live demo: the real kiosk, built against a fake Home Assistant (npm run build:site). -->
@@ -154,8 +157,8 @@
               Your token stays on the server
             </dt>
             <dd>
-              The container holds the Home Assistant token and only lets the screen see and control
-              the entities you list. Nobody can lift it off the screen in your hallway.
+              The server holds the Home Assistant token and only lets the screen see and control the
+              entities you list. Nobody can lift it off the screen in your hallway.
             </dd>
           </div>
           <div>
@@ -226,11 +229,11 @@
       <section class="section -alt">
         <div class="intro">
           <h2>How it works</h2>
-          <p>The screen only ever talks to the container. The container talks to Home Assistant.</p>
+          <p>The screen only ever talks to the server. The server talks to Home Assistant.</p>
         </div>
         <ol
           class="flow"
-          aria-label="The wall screen connects to the Open HomeView container, which connects to Home Assistant with the token."
+          aria-label="The wall screen connects to the Open HomeView server, which connects to Home Assistant with the token."
         >
           <li class="node">
             <span class="node-title">Wall screen</span>
@@ -240,15 +243,15 @@
           <li class="node -main">
             <span class="node-title">Open HomeView</span>
             <span class="node-text"
-              >One Docker container. It serves the screen, holds the token and filters every
-              call.</span
+              >A Home Assistant app or a Docker container. It serves the screen, holds the token and
+              filters every call.</span
             >
           </li>
           <li class="link" aria-hidden="true"><span>token added here</span></li>
           <li class="node">
             <span class="node-title">Home Assistant</span>
             <span class="node-text"
-              >Use a non-admin user, so even a leaked token can't change settings.</span
+              >Optionally a non-admin user, so even a leaked token can't change settings.</span
             >
           </li>
         </ol>
@@ -364,10 +367,10 @@
 
       <section id="build" class="section">
         <div class="intro">
-          <h2>The hardware</h2>
+          <h2>The build I use</h2>
           <p>
-            4 parts, all sold by most Raspberry Pi shops. The project was built on this exact
-            screen, on a hallway wall.
+            Any tablet works, but this is the wall screen the project was built on: 4 parts, all
+            sold by most Raspberry Pi shops, on a hallway wall.
           </p>
         </div>
         <ul class="parts">
@@ -451,9 +454,62 @@
       <section id="install" class="section -alt">
         <div class="intro">
           <h2>Running in 2 minutes</h2>
-          <p>On any machine that can reach Home Assistant.</p>
+          <p>As a Home Assistant app, or in Docker on any machine that can reach Home Assistant.</p>
         </div>
-        <div class="install">
+        <div class="tabs" role="tablist" aria-label="Install with">
+          <button
+            type="button"
+            role="tab"
+            id="tab-app"
+            aria-controls="panel-app"
+            aria-selected="true"
+          >
+            Home Assistant app
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-docker"
+            aria-controls="panel-docker"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            Docker
+          </button>
+        </div>
+
+        <div class="install" role="tabpanel" id="panel-app" aria-labelledby="tab-app">
+          <p class="badge-line"><span class="badge">Experimental</span> For Home Assistant OS</p>
+          <ol class="steps">
+            <li>
+              Add this repository to Home Assistant's app store:
+              <a
+                class="button"
+                href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmiladd3%2Fopen-homeview"
+                >Add to Home Assistant</a
+              >
+            </li>
+            <li>
+              Install <strong>Open HomeView</strong> and click <strong>Start</strong>. No token, no
+              options.
+            </li>
+            <li>
+              Click <strong>Open Web UI</strong>, then open
+              <code>http://&lt;home-assistant&gt;:8080</code> on your wall screen.
+            </li>
+          </ol>
+          <p class="after">
+            Edit <code>kiosk.yaml</code> with the Studio Code Server or File editor app, and the
+            screen reloads by itself. See the
+            <a
+              class="more"
+              href="https://github.com/miladd3/open-homeview/blob/main/open-homeview/DOCS.md"
+              >app docs</a
+            >.
+          </p>
+        </div>
+
+        <div class="install" role="tabpanel" id="panel-docker" aria-labelledby="tab-docker" hidden>
           <div class="code-head">
             <span>compose.yaml</span>
             <button type="button" class="copy" data-copy="compose">Copy</button>
@@ -469,17 +525,17 @@
       HA_TOKEN: your-long-lived-access-token
     volumes:
       - ./config:/config</code></pre>
+          <p class="after">
+            Run <code>docker compose up -d</code>, open <code>http://&lt;server&gt;:8080</code>,
+            then follow
+            <a
+              class="more"
+              href="https://github.com/miladd3/open-homeview/blob/main/docs/getting-started.md"
+              >Getting started</a
+            >
+            to make a token and your first <code>kiosk.yaml</code>.
+          </p>
         </div>
-        <p class="after">
-          Run <code>docker compose up -d</code>, open <code>http://&lt;server&gt;:8080</code>, then
-          follow
-          <a
-            class="more"
-            href="https://github.com/miladd3/open-homeview/blob/main/docs/getting-started.md"
-            >Getting started</a
-          >
-          to make a token and your first <code>kiosk.yaml</code>.
-        </p>
         <div class="actions">
           <a class="button" href="https://github.com/miladd3/open-homeview">Get it on GitHub</a>
         </div>

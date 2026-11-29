@@ -2,15 +2,29 @@
 
 ![Open HomeView: toggling rooms, a scene, the doorbell camera and standby](docs/demo.gif)
 
-An Apple Home style wall dashboard for [Home Assistant](https://www.home-assistant.io/), built for a touch screen in landscape (1280×720). See all built-in widgets, standby faces, and themes in the [gallery](docs/gallery.md).
+An Apple Home style wall dashboard for [Home Assistant](https://www.home-assistant.io/), for any tablet or wall screen in landscape (built at 1280×720). See all built-in widgets, standby faces, and themes in the [gallery](docs/gallery.md).
 
 **[Try the live demo →](https://miladd3.github.io/open-homeview/)** It runs in your browser against a fake Home Assistant, so you can tap everything.
 
-- **One container, one YAML file.** Rooms, scenes, controls, and entity IDs all live in `kiosk.yaml`. Edit it and the screen reloads by itself.
-- **Your Home Assistant token never reaches the browser.** The container keeps the token and only lets the screen see and control the entities listed in `kiosk.yaml`.
+- **A Home Assistant app or one container, and one YAML file.** Rooms, scenes, controls, and entity IDs all live in `kiosk.yaml`. Edit it and the screen reloads by itself.
+- **Your Home Assistant token never reaches the browser.** The server keeps the token and only lets the screen see and control the entities listed in `kiosk.yaml`.
 - **Fast on a Raspberry Pi.** Taps update right away, and every theme ships a `lite` mode without blur effects for weak GPUs.
 
 ## Step 1: Install the server
+
+### Option 1: Home Assistant app (add-on)
+
+> **Experimental.** For Home Assistant OS and Supervised installs. Please [report problems](https://github.com/miladd3/open-homeview/issues).
+
+[![Add the repository to your Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fmiladd3%2Fopen-homeview)
+
+1. Click the button above to add this repository to Home Assistant's app store (or add `https://github.com/miladd3/open-homeview` in the app store's **⋮ → Repositories** menu).
+2. Install **Open HomeView** and click **Start**. No token or options needed: it connects to Home Assistant by itself.
+3. Click **Open Web UI**, or open `http://<home-assistant-ip>:8080` on your wall screen.
+
+The Home Assistant app creates `kiosk.yaml` on first start. Edit it with the Studio Code Server or File editor app at `/addon_configs/<id>_open_homeview/kiosk.yaml`. See the [app docs](open-homeview/DOCS.md) for its options.
+
+### Option 2: Docker
 
 Run Open HomeView in Docker on any machine that can reach Home Assistant (`amd64` and `arm64` images are published to GHCR).
 
@@ -57,9 +71,10 @@ Need a token or your first `kiosk.yaml`? Follow [Getting started](docs/getting-s
 ## Security
 
 - The page has **no login**. Keep it on your home network and never expose it to the internet without authentication in front of it.
-- The HA token stays in the container. The browser connects to the container, which swaps in the token and drops any request for an entity that isn't in `kiosk.yaml` (no area or device targets either).
-- The container only writes one file: `layout.yaml`, the on-screen dashboard layout. It never adds entities. Set `editPin` in `kiosk.yaml` if people you don't trust can reach the screen or your network.
-- Use a dedicated **non-admin** HA user, so the token can't change Home Assistant's settings even if it leaks.
+- The HA token stays on the server. The browser connects to the server, which swaps in the token and drops any request for an entity that isn't in `kiosk.yaml` (no area or device targets either).
+- The server only writes one file: `layout.yaml`, the on-screen dashboard layout. It never adds entities. Set `editPin` in `kiosk.yaml` if people you don't trust can reach the screen or your network.
+- In Docker, use a dedicated **non-admin** HA user, so the token can't change Home Assistant's settings even if it leaks.
+- The Home Assistant app connects with the Supervisor token by default, which has admin rights. The `kiosk.yaml` allowlist is then the main guard. For a second layer, set `ha_url` and `ha_token` in the app's options to a non-admin user's token ([why](docs/adr/0002-supervisor-token-by-default.md)).
 
 ## Documentation
 

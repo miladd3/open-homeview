@@ -1,0 +1,31 @@
+# The Home Assistant app (formerly add-on). It runs the same image as Docker:
+# the Supervisor pulls ghcr.io/miladd3/open-homeview:<version>.
+# Releasing: tag vX.Y.Z, wait for publish.yml to push :X.Y.Z, then bump `version`
+# here and add the entry to CHANGELOG.md in a follow-up commit.
+name: Open HomeView
+description: A touch wall dashboard for any tablet or wall screen
+version: '0.1.0'
+slug: open_homeview
+url: https://github.com/miladd3/open-homeview
+stage: experimental
+arch:
+  - amd64
+  - aarch64
+image: ghcr.io/miladd3/open-homeview
+# Connects with the Supervisor token unless ha_url and ha_token are set
+# (docs/adr/0002-supervisor-token-by-default.md).
+homeassistant_api: true
+# /config in the container; /addon_configs/<repo-hash>_open_homeview on the host.
+map:
+  - app_config:rw
+ports:
+  8080/tcp: 8080
+ports_description:
+  8080/tcp: The dashboard (open it on your wall screen)
+webui: 'http://[HOST]:[PORT:8080]'
+options:
+  schema_entities: false
+schema:
+  ha_url: url?
+  ha_token: password?
+  schema_entities: bool

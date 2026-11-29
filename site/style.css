@@ -683,9 +683,106 @@ h2 {
 
 /* ---- install ---- */
 
+.tabs {
+  display: flex;
+  width: fit-content;
+  margin: 48px auto 0;
+  padding: 3px;
+  border-radius: 980px;
+  background: #e8e8ed;
+}
+
+.tabs button {
+  min-height: 38px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 980px;
+  background: none;
+  color: var(--text-2);
+  font: 400 14px var(--sans);
+  cursor: pointer;
+  transition:
+    background 0.2s var(--ease-out),
+    color 0.2s var(--ease-out);
+}
+
+.tabs button:hover {
+  color: var(--text);
+}
+
+.tabs button[aria-selected='true'] {
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
+}
+
 .install {
   max-width: 680px;
-  margin: 56px auto 0;
+  margin: 40px auto 0;
+}
+
+.badge-line {
+  margin: 0 0 20px;
+  color: var(--text-2);
+  font-size: 14px;
+  text-align: center;
+}
+
+.badge {
+  margin-right: 6px;
+  padding: 3px 10px;
+  border-radius: 980px;
+  background: #fff1dc;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.steps {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  padding: 18px 20px 18px 60px;
+  border-radius: 18px;
+  background: var(--bg);
+  counter-increment: step;
+}
+
+.steps li::before {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  display: grid;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  content: counter(step);
+  font-size: 13px;
+  font-weight: 600;
+  place-items: center;
+}
+
+.steps .button {
+  display: flex;
+  width: fit-content;
+  margin-top: 12px;
+}
+
+.steps code {
+  color: var(--text);
+}
+
+.install .after {
+  margin-top: 28px;
 }
 
 .code-head {

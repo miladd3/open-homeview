@@ -3,7 +3,7 @@ import { createServer, get, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { createHaProxy } from '../haProxy.ts'
+import { createHaProxy, fetchHa } from '../haProxy.ts'
 
 const CAMERA = 'camera.front_door'
 const servers: Server[] = []
@@ -55,3 +55,41 @@ describe('camera stream', () => {
     expect(crashed).not.toHaveBeenCalled()
   })
 })
+
+describe('redirects', () => {
+  it("follows Home Assistant's :8123 → :80 redirect and keeps the token", async () => {
+    const seen: (string | undefined)[] = []
+    const corePort = await listen(
+      createServer((req, res) => {
+        seen.push(req.headers.authorization)
+        res.writeHead(200, { 'content-type': 'image/jpeg' }).end('jpeg')
+      }),
+    )
+    const redirectPort = await listen(
+      createServer((req, res) => {
+        res.writeHead(307, { location: `http://127.0.0.1:${corePort}${req.url}` }).end()
+      }),
+    )
+    const proxy = createHaProxy({
+      haUrl: `http://127.0.0.1:${redirectPort}`,
+      token: 'token',
+      configPath: new URL('../../kiosk.example.yaml', import.meta.url).pathname,
+    })
+    const proxyPort = await listen(createServer((req, res) => void proxy.handleRequest(req, res)))
+
+    const response = await fetch(`http://127.0.0.1:${proxyPort}/api/camera_proxy/${CAMERA}`)
+    expect(response.status).toBe(200)
+    expect(await response.text()).toBe('jpeg')
+    expect(seen).toEqual(['Bearer token'])
+  })
+
+  it('never sends the token to another host', async () => {
+    const response = await fetchHaFrom('http://elsewhere.example/api/states')
+    expect(response.status).toBe(307)
+  })
+})
+
+async function fetchHaFrom(location: string) {
+  const port = await listen(createServer((_, res) => res.writeHead(307, { location }).end()))
+  return fetchHa(`http://127.0.0.1:${port}/api/states`, 'token')
+}
